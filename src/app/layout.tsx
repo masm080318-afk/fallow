@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Fraunces, Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
+import { Inter, Fraunces, Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({
@@ -13,22 +13,23 @@ const fraunces = Fraunces({
   axes: ["opsz"],
 });
 
-// Landing-page typeset (scoped to the marketing landing page, not the app).
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
-  subsets: ["latin"],
-  axes: ["opsz"],
-});
-
-const hanken = Hanken_Grotesk({
-  variable: "--font-hanken",
+// Public-site typeface (marketing pages only, not the app).
+const schibsted = Schibsted_Grotesk({
+  variable: "--font-schibsted",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: "Soilify Labs — Smart Soil Monitoring",
+  metadataBase: new URL("https://soilifylabs.com"),
+  title: "Soilify Labs | Soil sensors for small farms",
   description:
-    "Where agriculture meets innovation. Real-time soil monitoring, AI-powered irrigation guidance, and SMS alerts for modern farms.",
+    "A solar-powered soil sensor that reads your soil every 15 minutes and tells your phone whether to water today.",
+  openGraph: {
+    siteName: "Soilify Labs",
+    type: "website",
+    images: [{ url: "/site/og.jpg", width: 1200, height: 630, alt: "A Soilify sensor sitting in a row of garlic" }],
+  },
+  twitter: { card: "summary_large_image" },
   applicationName: "Soilify Labs",
   manifest: "/manifest.json",
   appleWebApp: {
@@ -63,7 +64,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${fraunces.variable} ${bricolage.variable} ${hanken.variable} h-full`}>
+    <html lang="en" className={`${inter.variable} ${fraunces.variable} ${schibsted.variable} h-full`}>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {children}
       </body>

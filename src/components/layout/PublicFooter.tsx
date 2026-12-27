@@ -3,20 +3,31 @@ import Image from "next/image";
 
 export default function PublicFooter() {
   return (
-    <footer className="px-6 py-8" style={{ background: "var(--ink)" }}>
-      <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
-        <Link href="/" className="flex items-center gap-2">
-          <Image src="/logo-icon.png" alt="" width={24} height={24} />
-          <span className="font-display text-sm text-white">Soilify Labs</span>
-        </Link>
-        <div className="flex gap-8 text-xs" style={{ color: "rgba(255,255,255,0.5)" }}>
-          <Link href="/about"   className="hover:text-white transition-colors">About</Link>
-          <Link href="/mission" className="hover:text-white transition-colors">Mission</Link>
-          <Link href="/contact" className="hover:text-white transition-colors">Contact</Link>
-          <Link href="/privacy" className="hover:text-white transition-colors">Privacy</Link>
-          <Link href="/login"   className="hover:text-white transition-colors">Sign in</Link>
+    <footer className="s-footer">
+      <div className="s-wrap s-footer-row">
+        <div>
+          <Link href="/" className="s-brand">
+            <Image src="/logo-icon.png" alt="" width={30} height={32} />
+            Soilify Labs
+          </Link>
+          <p>
+            Soil sensors for small farms, designed and built by hand in Folsom, California.
+            Currently in pilots with growers around Sacramento.
+          </p>
         </div>
-        <p className="text-xs" style={{ color: "rgba(255,255,255,0.35)" }}>© 2026 Soilify Labs</p>
+        <nav aria-label="Product">
+          <Link href="/#how">How it works</Link>
+          <Link href="/#kit">Kit and pricing</Link>
+          <Link href="/#questions">Questions</Link>
+          <Link href="/contact">Reserve a kit</Link>
+        </nav>
+        <nav aria-label="Company">
+          <Link href="/about">About</Link>
+          <Link href="/founder">Founder</Link>
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/login">Sign in</Link>
+        </nav>
+        <p className="s-footer-legal">© 2026 Soilify Labs</p>
       </div>
     </footer>
   );

@@ -1,33 +1,34 @@
+import "../site.css";
 import PublicNav from "@/components/layout/PublicNav";
 import PublicFooter from "@/components/layout/PublicFooter";
 
-export const metadata = { title: "Privacy Policy — Soilify Labs" };
+export const metadata = { title: "Privacy policy | Soilify Labs" };
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen flex flex-col" style={{ background: "var(--paper)" }}>
+    <div className="site">
       <PublicNav />
+      <main>
 
-      <section className="px-6 py-24" style={{ background: "var(--ink)" }}>
-        <div className="max-w-3xl mx-auto">
-          <p className="section-label mb-4" style={{ color: "rgba(255,255,255,0.5)" }}>Legal</p>
-          <h1 className="font-display text-4xl sm:text-5xl text-white leading-tight">Privacy Policy</h1>
-          <p className="mt-4 text-sm" style={{ color: "rgba(255,255,255,0.5)" }}>Last updated July 2026</p>
-        </div>
-      </section>
+      <section className="s-pagehead">
+          <div className="s-wrap">
+            <h1>Privacy policy</h1>
+            <p className="s-lede">Last updated July 2026</p>
+          </div>
+        </section>
 
-      <section className="px-6 py-16">
-        <div className="max-w-3xl mx-auto space-y-10" style={{ color: "var(--ink-soft)" }}>
+      <section className="s-section">
+        <div className="s-wrap s-legal">
 
-          <p className="leading-relaxed">
+          <p>
             Soilify Labs (&quot;we&quot;, &quot;us&quot;) provides soil-monitoring hardware and
             software for small farms. This policy explains what data our website and iOS app
             collect, why, and how it&apos;s handled.
           </p>
 
           <div>
-            <h2 className="font-display text-2xl mb-3" style={{ color: "var(--ink)" }}>Information we collect</h2>
-            <ul className="list-disc pl-5 space-y-2 leading-relaxed">
+            <h2>Information we collect</h2>
+            <ul>
               <li><strong>Account information</strong> — your name and email address, provided by Google or Apple when you sign in. We never see or store your password.</li>
               <li><strong>Farm location</strong> — latitude/longitude you provide, used to fetch local weather and calculate watering recommendations.</li>
               <li><strong>Phone number</strong> — optional, used only to send SMS alerts when your soil moisture crosses a threshold you set.</li>
@@ -38,8 +39,8 @@ export default function PrivacyPage() {
           </div>
 
           <div>
-            <h2 className="font-display text-2xl mb-3" style={{ color: "var(--ink)" }}>How we use it</h2>
-            <p className="leading-relaxed">
+            <h2>How we use it</h2>
+            <p>
               Your data is used only to operate Soilify Labs: showing your dashboard, calculating
               irrigation recommendations, running AI plant-health diagnosis, and sending the
               alerts you&apos;ve opted into. We do not sell your personal data.
@@ -47,8 +48,8 @@ export default function PrivacyPage() {
           </div>
 
           <div>
-            <h2 className="font-display text-2xl mb-3" style={{ color: "var(--ink)" }}>Third parties we use</h2>
-            <ul className="list-disc pl-5 space-y-2 leading-relaxed">
+            <h2>Third parties we use</h2>
+            <ul>
               <li><strong>Supabase</strong> — hosts our database and handles authentication.</li>
               <li><strong>Google / Apple</strong> — sign-in providers. We only receive your name and email from them.</li>
               <li><strong>Anthropic</strong> — powers AI crop-photo and soil diagnosis. Photos and readings you submit for diagnosis are sent to Anthropic&apos;s API for analysis.</li>
@@ -59,8 +60,8 @@ export default function PrivacyPage() {
           </div>
 
           <div>
-            <h2 className="font-display text-2xl mb-3" style={{ color: "var(--ink)" }}>Your choices</h2>
-            <p className="leading-relaxed">
+            <h2>Your choices</h2>
+            <p>
               You can delete your account and all associated data at any time from Settings in
               the app, or by contacting us. Push notifications, location, camera, and photo
               access can all be revoked at any time in your device&apos;s system settings.
@@ -68,25 +69,26 @@ export default function PrivacyPage() {
           </div>
 
           <div>
-            <h2 className="font-display text-2xl mb-3" style={{ color: "var(--ink)" }}>Children</h2>
-            <p className="leading-relaxed">
+            <h2>Children</h2>
+            <p>
               Soilify Labs is not directed at children under 13, and we do not knowingly collect
               data from them.
             </p>
           </div>
 
           <div>
-            <h2 className="font-display text-2xl mb-3" style={{ color: "var(--ink)" }}>Contact</h2>
-            <p className="leading-relaxed">
+            <h2>Contact</h2>
+            <p>
               Questions about this policy or your data? Reach us via the{" "}
-              <a href="/contact" className="underline hover:no-underline">contact page</a>.
+              <a href="/contact">contact page</a>.
             </p>
           </div>
 
         </div>
       </section>
 
+      </main>
       <PublicFooter />
-    </main>
+    </div>
   );
 }

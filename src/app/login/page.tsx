@@ -151,7 +151,7 @@ export default function LoginPage() {
         </div>
 
         <div className="flex items-center gap-2 mt-6 text-xs" style={{ color: "rgba(255,255,255,0.35)" }}>
-          <span>Free software · No card needed</span>
+          <span>No card needed to sign in</span>
           {!Capacitor.isNativePlatform() && (
             <>
               <span>·</span>

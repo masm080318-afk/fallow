@@ -1,126 +1,91 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { Leaf, Cpu, Heart, Wifi, BarChart3, MessageSquare, Sprout, TreeDeciduous, Wheat } from "lucide-react";
+import "../site.css";
 import PublicNav from "@/components/layout/PublicNav";
 import PublicFooter from "@/components/layout/PublicFooter";
 
+export const metadata: Metadata = {
+  title: "About | Soilify Labs",
+  description: "Soilify Labs builds low-cost soil sensors so small farms can water by what the soil needs, not by a timer.",
+};
+
 export default function AboutPage() {
   return (
-    <main className="min-h-screen flex flex-col" style={{ background: "var(--paper)" }}>
+    <div className="site">
       <PublicNav />
-
-      {/* ── Hero ── */}
-      <section className="px-6 py-24" style={{ background: "var(--ink)" }}>
-        <div className="max-w-5xl mx-auto">
-          <p className="section-label mb-4" style={{ color: "rgba(255,255,255,0.5)" }}>Our story</p>
-          <h1 className="font-display text-5xl sm:text-6xl text-white leading-[1.05] max-w-2xl">
-            Affordable precision agriculture for the farms that feed their communities.
-          </h1>
-        </div>
-      </section>
-
-      {/* ── Origin story ── */}
-      <section className="px-6 py-24" style={{ background: "var(--surface)", borderBottom: "1px solid var(--border)" }}>
-        <div className="max-w-5xl mx-auto grid sm:grid-cols-2 gap-16 items-center">
-          <div>
-            <p className="section-label mb-4" style={{ color: "var(--accent)" }}>Where it started</p>
-            <h2 className="font-display text-3xl sm:text-4xl mb-6 leading-tight" style={{ color: "var(--ink)" }}>
-              The farmers who work hardest have the fewest tools.
-            </h2>
-            <p className="leading-relaxed mb-5" style={{ color: "var(--ink-soft)" }}>
-              Large agricultural corporations can afford $10,000 soil monitoring systems.
-              Small family farms — the ones growing food for their neighbors — are left guessing.
-            </p>
-            <p className="leading-relaxed" style={{ color: "var(--ink-soft)" }}>
-              We asked: what if you could get the same real-time soil intelligence
-              for $20 in hardware and a free app? Soilify Labs is the answer.
+      <main>
+        <section className="s-pagehead">
+          <div className="s-wrap">
+            <h1>Small farms should get to see what&apos;s happening in their soil</h1>
+            <p className="s-lede">
+              Large operations have had soil sensors for years. The farms that feed their own towns
+              mostly haven&apos;t, because the tools were built and priced for somebody else. Soilify
+              Labs exists to change that.
             </p>
           </div>
+        </section>
 
-          <div className="relative h-72 sm:h-96 rounded-2xl overflow-hidden" style={{ border: "1px solid var(--border)" }}>
-            <Image
-              src="https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=800&q=85"
-              alt="Small farm operation"
-              fill
-              sizes="(max-width: 640px) 100vw, 50vw"
-              className="object-cover"
-            />
+        <div className="s-band"><Image src="/site/scene/soil-still.jpg" alt="Cutaway of garlic roots and a sensor probe in the soil" fill priority sizes="100vw" /></div>
+
+        <section className="s-section">
+          <div className="s-wrap s-mid s-mid-top">
+            <h2 className="s-h2">Why watering is harder than it looks</h2>
+            <div className="s-prose">
+              <p>
+                Water is one of the few things a grower controls every day, and it&apos;s one of the
+                hardest to judge. Two ends of the same field can dry at different speeds. Mulch hides
+                what&apos;s going on under it. A hot, windy afternoon can pull out far more water than
+                the calendar expected.
+              </p>
+              <p>
+                Without a way to see underground, most people water on a schedule and add some extra
+                to be safe. That costs money, and it can hurt the crop too. Uneven watering is one of
+                the reasons tomatoes split before they can be picked.
+              </p>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ── What we build ── */}
-      <section className="px-6 py-24" style={{ background: "var(--paper)" }}>
-        <div className="max-w-5xl mx-auto">
-          <p className="section-label mb-2" style={{ color: "var(--accent)" }}>What we build</p>
-          <h2 className="font-display text-3xl sm:text-4xl mb-4" style={{ color: "var(--ink)" }}>$20 hardware. Professional-grade intelligence.</h2>
-          <p className="max-w-xl mb-14 leading-relaxed" style={{ color: "var(--ink-soft)" }}>
-            Our system pairs an ESP32 microcontroller with a capacitive soil sensor —
-            both inexpensive, widely available, and easy to set up.
-          </p>
-
-          <div className="grid sm:grid-cols-3 gap-6">
-            {[
-              { icon: Cpu,           title: "ESP32 sensor",         desc: "Pre-flashed Soilify firmware. Pairs with your gateway. Sends readings every 15 minutes automatically." },
-              { icon: Wifi,          title: "Real-time dashboard",  desc: "Live moisture data visible from any device. 24h and 7d charts, CSV export, and multi-node support." },
-              { icon: MessageSquare, title: "AI agronomist",        desc: "AI-powered chat that combines soil readings with optional crop photos to diagnose exactly what your plants need." },
-              { icon: BarChart3,     title: "ET₀ irrigation math",  desc: "FAO-56 Penman-Monteith evapotranspiration — the same agronomic equation used by large commercial operations." },
-              { icon: Leaf,          title: "SMS alerts",           desc: "Texts the moment your soil drops below threshold. No app required to get alerted." },
-              { icon: Heart,         title: "No subscription",      desc: "Software is free forever. One-time hardware cost only. No hidden fees, no trial periods, no lock-in." },
-            ].map(({ icon: Icon, title, desc }) => (
-              <div key={title} className="card flex flex-col gap-3">
-                <div className="icon-chip"><Icon size={16} /></div>
-                <h3 className="font-display text-lg" style={{ color: "var(--ink)" }}>{title}</h3>
-                <p className="text-sm leading-relaxed" style={{ color: "var(--ink-soft)" }}>{desc}</p>
+        <section className="s-section s-deep">
+          <div className="s-wrap">
+            <h2 className="s-h2 s-h2-wide">What we hold ourselves to</h2>
+            <dl className="s-quad s-trio">
+              <div>
+                <dt>A price a small farm can justify</dt>
+                <dd>A kit is $100 and the app is $5 a month. You can start with a single sensor in the spot that worries you most, and only add more if the first one proves useful.</dd>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── Who it's for ── */}
-      <section className="px-6 py-24" style={{ background: "var(--surface)", borderTop: "1px solid var(--border)" }}>
-        <div className="max-w-5xl mx-auto">
-          <p className="section-label mb-2" style={{ color: "var(--accent)" }}>Who we&apos;re for</p>
-          <h2 className="font-display text-3xl sm:text-4xl mb-4" style={{ color: "var(--ink)" }}>Small farms, big decisions.</h2>
-          <p className="max-w-xl leading-relaxed mb-14" style={{ color: "var(--ink-soft)" }}>
-            If you manage land with your own hands and want to make smarter decisions
-            without spending a fortune, Soilify Labs was built for you.
-          </p>
-
-          <div className="grid sm:grid-cols-3 gap-6">
-            {[
-              { icon: Sprout,        title: "Family plots",      desc: "Feed your household and neighbors with data-driven watering decisions. No guesswork." },
-              { icon: TreeDeciduous, title: "Community gardens", desc: "Manage shared land responsibly. Track moisture across multiple beds from one dashboard." },
-              { icon: Wheat,         title: "Small commercial",  desc: "Under 50 acres and can't justify enterprise pricing? Same data quality, 500× cheaper." },
-            ].map(({ icon: Icon, title, desc }) => (
-              <div key={title} className="card flex flex-col gap-3">
-                <div className="icon-chip"><Icon size={16} /></div>
-                <h3 className="font-display text-lg" style={{ color: "var(--ink)" }}>{title}</h3>
-                <p className="text-sm leading-relaxed" style={{ color: "var(--ink-soft)" }}>{desc}</p>
+              <div>
+                <dt>An answer, not just a number</dt>
+                <dd>The app combines your soil reading with local weather and tells you to water or hold off. The numbers behind that call are always there if you want to check the reasoning.</dd>
               </div>
-            ))}
+              <div>
+                <dt>Honesty about the limits</dt>
+                <dd>The probe reads the top few inches and isn&apos;t calibrated to your soil type yet. We&apos;d rather say that up front than have you find out in the middle of a season.</dd>
+              </div>
+            </dl>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ── CTA ── */}
-      <section className="px-6 py-24" style={{ background: "var(--accent)" }}>
-        <div className="max-w-5xl mx-auto grid sm:grid-cols-2 gap-8 items-center">
-          <div>
-            <h2 className="font-display text-3xl sm:text-4xl text-white mb-4 leading-tight">Ready to grow smarter?</h2>
-            <p className="leading-relaxed" style={{ color: "rgba(255,255,255,0.75)" }}>
-              Pre-order your kit or learn more about the mission behind Soilify Labs.
-            </p>
+        <section className="s-section">
+          <div className="s-wrap s-mid s-mid-top">
+            <h2 className="s-h2">Who builds it, and where it&apos;s going</h2>
+            <div className="s-prose">
+              <p>
+                Soilify was started by Mohammed Aamish Mansuri, a high school student in Folsom,
+                California, after a sensor he built helped bring his dad&apos;s lawn back. It&apos;s now
+                in pilots with growers around Sacramento.
+              </p>
+              <p>
+                Next up is a custom circuit board to replace the hand-wired version, calibration for
+                different soil types, and probes that reach deeper into the root zone.
+              </p>
+              <Link href="/founder" className="s-link">Read the founder&apos;s story</Link>
+            </div>
           </div>
-          <div className="flex flex-col sm:flex-row gap-4 sm:justify-self-end">
-            <Link href="/contact" className="btn-hero-primary text-base">Pre-order your kit</Link>
-            <Link href="/mission" className="btn-hero-secondary text-base">Our mission</Link>
-          </div>
-        </div>
-      </section>
-
+        </section>
+      </main>
       <PublicFooter />
-    </main>
+    </div>
   );
 }
