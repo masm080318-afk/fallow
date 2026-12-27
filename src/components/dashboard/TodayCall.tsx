@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import type { SensorItem } from "./SensorPanel";
 import { fahrenheit, inches, mph, needsWater, sensorName, STALE_AFTER_MS, timeAgo } from "@/lib/dashboard/format";
@@ -18,7 +17,7 @@ interface ETReading {
   precipitation_mm: number;
 }
 
-interface Copy { title: string; body: React.ReactNode; soil: "dry" | "wet" }
+interface Copy { title: string; body: React.ReactNode }
 
 /** The one answer a farmer opens the app for, and the numbers behind it. */
 export default function TodayCall({ sensors, now }: { sensors: SensorItem[]; now: number }) {
@@ -45,15 +44,6 @@ export default function TodayCall({ sensors, now }: { sensors: SensorItem[]; now
 
   return (
     <section className="d-call" aria-live="polite">
-      <Image
-        key={copy.soil}
-        src={`/site/scene/soil-${copy.soil}.webp`}
-        alt=""
-        fill
-        priority
-        sizes="100vw"
-        className="d-call-soil"
-      />
       <div className="d-wrap d-call-in">
         <div className="d-call-copy">
           <h1>{copy.title}</h1>
@@ -100,7 +90,6 @@ function getCopy({ data, problem, sensors, now }: {
   const reported = sensors.filter((s): s is Reported => s.moisture != null && s.created_at != null);
   if (reported.length === 0) {
     return {
-      soil: "dry",
       title: "Waiting for your first reading",
       body: <>Once your gateway is paired, sensors show up within 15 minutes of being switched on. <Link href="/dashboard/settings">See your pairing code</Link></>,
     };
@@ -113,23 +102,21 @@ function getCopy({ data, problem, sensors, now }: {
     const last = reported.reduce((a, b) => (a.created_at > b.created_at ? a : b));
     const date = new Date(last.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric" });
     return {
-      soil: "dry",
       title: "No fresh reading, so no call today",
       body: <>Your last reading came in {timeAgo(last.created_at, now)}, on {date}. Check that the gateway has power and Wi-Fi, then that the sensor is in range. <Link href="/dashboard/help">Troubleshooting steps</Link></>,
     };
   }
 
   const driest = fresh[0];
-  const soil = driest.moisture < 50 ? "dry" : "wet";
   const lowest = fresh.length === 1
     ? `${sensorName(driest)} is at ${driest.moisture}%`
     : `Your driest spot is ${sensorName(driest)}, at ${driest.moisture}%`;
 
   if (problem === "location") {
-    return { soil, title: lowest, body: <>Add your farm&apos;s location and the app can check the weather and tell you whether to water. <Link href="/dashboard/settings">Add location</Link></> };
+    return { title: lowest, body: <>Add your farm&apos;s location and the app can check the weather and tell you whether to water. <Link href="/dashboard/settings">Add location</Link></> };
   }
-  if (problem) return { soil, title: lowest, body: "The weather part of the watering call isn't available right now. Your readings below are still live." };
-  if (!data) return { soil, title: "Checking today's weather", body: `${lowest}.` };
+  if (problem) return { title: lowest, body: "The weather part of the watering call isn't available right now. Your readings below are still live." };
+  if (!data) return { title: "Checking today's weather", body: `${lowest}.` };
 
   const net = Math.max(0, data.etc_mm - data.precipitation_mm);
   const thirsty = fresh.filter((s) => needsWater(s.moisture, net));
@@ -142,13 +129,11 @@ function getCopy({ data, problem, sensors, now }: {
     const amount = net > 0 ? `, about ${inches(net)}` : "";
     const readings = list(thirsty.slice(0, 3).map((s) => `${sensorName(s)} is at ${s.moisture}%`));
     return {
-      soil: "dry",
       title: `Water${where} today${amount}`,
       body: `${readings}.${rest.length > 0 ? ` ${list(rest.slice(0, 3).map(sensorName))} can wait.` : ""}${quiet}`,
     };
   }
   return {
-    soil: "wet",
     title: "No watering needed today",
     body: `${lowest}. ${driest.moisture >= 50 ? "That's enough to get through today." : "That's on the lower side, but today's weather isn't pulling much water out."}${quiet}`,
   };

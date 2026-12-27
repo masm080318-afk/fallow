@@ -22,15 +22,13 @@
 .d-top-end :is(a, button):hover { color: #fff; }
 .d-tabs { display: none; }
 
-/* ── Today's call, over the same soil as the public site ── */
-.d-call { position: relative; overflow: hidden; color: #fff; background: #2a1c12; }
-.d-call-soil { object-fit: cover; object-position: 0% 74%; scale: 1.35; transform-origin: 0% 90%; }
-.d-call::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(20 12 6 / 0.86), rgb(20 12 6 / 0.62) 60%, rgb(20 12 6 / 0.36)); }
-.d-call-in { position: relative; z-index: 1; padding-block: clamp(40px, 6vw, 84px) clamp(28px, 3vw, 40px); }
+/* ── Today's call ── */
+.d-call { background: var(--deep); color: #fff; border-top: 1px solid #3a4f40; }
+.d-call-in { padding-block: clamp(36px, 5vw, 68px) clamp(24px, 2.6vw, 36px); }
 .d-call h1 { font-size: clamp(2.25rem, 5.2vw, 4.25rem); line-height: 1.03; letter-spacing: -0.034em; max-width: 13em; }
 .d-call-copy p { margin-top: 18px; font-size: clamp(1.0625rem, 1.5vw, 1.25rem); max-width: 36em; }
 .d-facts { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 20px clamp(32px, 5vw, 72px); margin-top: clamp(32px, 4vw, 56px); }
-.d-facts dt { font-size: 1rem; color: #e2d8cf; }
+.d-facts dt { font-size: 1rem; color: #bccabd; }
 .d-facts dd { font-size: 1.625rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; }
 .d-math { margin-top: 24px; font-size: 1rem; }
 .d-math summary { cursor: pointer; display: inline-block; padding-block: 8px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; list-style: none; }
