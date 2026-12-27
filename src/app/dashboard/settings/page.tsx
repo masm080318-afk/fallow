@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getClientActiveFarm } from "@/lib/supabase/activeFarm";
 import type { Farm, SensorNode } from "@/types";
-import { Save, Plus, Trash2, Copy, Check, MapPin, Cpu, Settings2, Radio, Share2, Snowflake, UserX, RefreshCw, Wifi, Pencil, ChevronDown, ChevronUp, Eye } from "lucide-react";
+import Switch from "@/components/dashboard/Switch";
 import { CROP_TYPES } from "@/lib/et/crop-coefficients";
 
 export default function SettingsPage() {
@@ -34,6 +34,7 @@ export default function SettingsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [removingId, setRemovingId] = useState<string | null>(null);
 
   // Owner vs shared viewer — viewers can see settings but not change them.
   const [isOwner, setIsOwner] = useState(true);
@@ -98,7 +99,7 @@ export default function SettingsPage() {
       frost_alerts_enabled: farm.frost_alerts_enabled ?? false,
     }).eq("id", farm.id);
     setSaving(false);
-    setSavedMsg(error ? error.message : "Saved successfully.");
+    setSavedMsg(error ? error.message : "Saved");
     setTimeout(() => setSavedMsg(null), 2500);
   };
 
@@ -164,419 +165,214 @@ export default function SettingsPage() {
 
   if (!farm)
     return (
-      <main className="px-4 py-5 max-w-2xl mx-auto">
-        <p style={{ color: "var(--muted)" }}>Loading…</p>
-      </main>
+      <main className="d-wrap d-page"><div className="skeleton" style={{ height: 320 }} /></main>
     );
 
+  const fillLocation = () => {
+    navigator.geolocation?.getCurrentPosition((pos) => setFarm({
+      ...farm,
+      latitude: Math.round(pos.coords.latitude * 10000) / 10000,
+      longitude: Math.round(pos.coords.longitude * 10000) / 10000,
+    }));
+  };
+
   return (
-    <main className="px-4 sm:px-6 py-5 max-w-2xl mx-auto space-y-4 pb-8">
-
-      {/* Shared viewer notice */}
-      {!isOwner && (
-        <div className="card flex items-center gap-3" style={{ borderLeft: "3px solid var(--accent)" }}>
-          <div className="icon-chip"><Eye size={15} /></div>
-          <div>
-            <p className="font-bold text-sm">You&apos;re viewing a shared farm</p>
-            <p className="text-xs" style={{ color: "var(--muted)" }}>
-              You can see everything. Only the owner can change settings.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Farm info */}
-      <div className="card space-y-5">
-        <div className="flex items-center gap-2 mb-1">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "rgba(46,107,31,0.1)" }}>
-            <Settings2 size={15} style={{ color: "var(--green)" }} />
-          </div>
-          <h2 className="font-bold text-sm">Farm settings</h2>
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted)" }}>Farm name</label>
-          <input value={farm.name} onChange={(e) => setFarm({ ...farm, name: e.target.value })} />
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted)" }}>Phone number for SMS alerts</label>
-          <input value={farm.phone ?? ""} onChange={(e) => setFarm({ ...farm, phone: e.target.value })} placeholder="+1 555 123 4567" type="tel" />
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted)" }}>Alert threshold</label>
-            <span className="text-sm font-bold px-2.5 py-0.5 rounded-lg" style={{ background: "rgba(46,107,31,0.1)", color: "var(--green)" }}>
-              {farm.alert_threshold}%
-            </span>
-          </div>
-          <input type="range" min={10} max={70} value={farm.alert_threshold}
-            onChange={(e) => setFarm({ ...farm, alert_threshold: Number(e.target.value) })}
-            className="!min-h-0 !p-0 !bg-transparent !border-0 w-full accent-green-600" />
-          <div className="flex justify-between text-xs" style={{ color: "var(--muted)" }}>
-            <span>10% (dry)</span><span>70% (wet)</span>
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted)" }}>Min hours between alerts</label>
-            <span className="text-sm font-bold px-2.5 py-0.5 rounded-lg" style={{ background: "rgba(46,107,31,0.1)", color: "var(--green)" }}>
-              {farm.alert_frequency_hours}h
-            </span>
-          </div>
-          <input type="range" min={1} max={24} value={farm.alert_frequency_hours}
-            onChange={(e) => setFarm({ ...farm, alert_frequency_hours: Number(e.target.value) })}
-            className="!min-h-0 !p-0 !bg-transparent !border-0 w-full" />
-        </div>
-
-        {/* ET / Location */}
-        <div className="pt-1 border-t" style={{ borderColor: "var(--border)" }}>
-          <div className="flex items-center gap-2 mb-4 mt-3">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "rgba(46,107,31,0.1)" }}>
-              <Cpu size={14} style={{ color: "var(--green)" }} />
-            </div>
-            <p className="font-bold text-sm">ET irrigation settings</p>
-          </div>
-
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted)" }}>Crop type</label>
-              <select value={farm.crop_type ?? "garden"} onChange={(e) => setFarm({ ...farm, crop_type: e.target.value })}>
-                {CROP_TYPES.map((c) => (
-                  <option key={c.id} value={c.id}>{c.label} (Kc = {c.kc})</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted)" }}>Farm location</label>
-                <button
-                  type="button"
-                  className="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-colors !min-h-0"
-                  style={{ background: "rgba(46,107,31,0.07)", border: "1px solid rgba(46,107,31,0.15)", color: "var(--green)" }}
-                  onClick={() => {
-                    if (!navigator.geolocation) return;
-                    navigator.geolocation.getCurrentPosition((pos) => {
-                      setFarm({
-                        ...farm,
-                        latitude: Math.round(pos.coords.latitude * 10000) / 10000,
-                        longitude: Math.round(pos.coords.longitude * 10000) / 10000,
-                      });
-                    });
-                  }}
-                >
-                  <MapPin size={11} /> Use my location
-                </button>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <input type="number" step="0.0001" placeholder="Latitude (37.7749)" value={farm.latitude ?? ""}
-                  onChange={(e) => setFarm({ ...farm, latitude: e.target.value ? Number(e.target.value) : null })} />
-                <input type="number" step="0.0001" placeholder="Longitude (-122.4194)" value={farm.longitude ?? ""}
-                  onChange={(e) => setFarm({ ...farm, longitude: e.target.value ? Number(e.target.value) : null })} />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted)" }}>Elevation (meters) — optional</label>
-              <input type="number" placeholder="e.g. 150" value={farm.elevation ?? ""}
-                onChange={(e) => setFarm({ ...farm, elevation: e.target.value ? Number(e.target.value) : null })} />
-            </div>
-          </div>
-        </div>
-
-        {/* Frost alert toggle */}
-        <div className="flex items-center justify-between pt-2 border-t" style={{ borderColor: "var(--border)" }}>
-          <div className="flex items-center gap-2">
-            <Snowflake size={15} style={{ color: "#3b82f6" }} />
-            <div>
-              <p className="text-sm font-semibold">Frost alerts</p>
-              <p className="text-xs" style={{ color: "var(--muted)" }}>SMS when outdoor temp drops below 35°F</p>
-            </div>
-          </div>
-          <button
-            onClick={() => setFarm({ ...farm, frost_alerts_enabled: !farm.frost_alerts_enabled })}
-            className="relative w-12 h-7 rounded-full transition-colors duration-200 !min-h-0 !p-0 !border-0 shrink-0"
-            style={{ background: farm.frost_alerts_enabled ? "#3b82f6" : "#d0d8d0" }}
-            aria-label="Toggle frost alerts"
-          >
-            <span
-              className="absolute top-1 left-1 w-5 h-5 rounded-full bg-white transition-transform duration-200 shadow-sm"
-              style={{ transform: farm.frost_alerts_enabled ? "translateX(20px)" : "translateX(0)" }}
-            />
-          </button>
-        </div>
-
-        {isOwner && (
-          <>
-            <button onClick={save} disabled={saving} className="btn-primary w-full">
-              <Save size={16} />
-              {saving ? "Saving…" : "Save settings"}
-            </button>
-            {savedMsg && (
-              <p className="text-sm text-center rounded-xl py-2 px-3"
-                style={{
-                  color: savedMsg.startsWith("Saved") ? "var(--green)" : "var(--red)",
-                  background: savedMsg.startsWith("Saved") ? "rgba(46,107,31,0.06)" : "rgba(192,57,43,0.06)",
-                }}>
-                {savedMsg}
-              </p>
-            )}
-          </>
-        )}
+    <main className="d-wrap d-page">
+      <div className="d-pagehead">
+        <h1>Settings</h1>
+        {!isOwner && <p>You&apos;re viewing a farm someone shared with you. You can see everything, but only the owner can change settings.</p>}
       </div>
 
-      {/* Gateway pairing (owner only) */}
+      <section className="d-setting">
+        <div>
+          <h2 className="d-h2">Your farm</h2>
+          <p>The app uses your location for local weather and your crop to work out how much water it needs.</p>
+        </div>
+        <div className="d-fields">
+          <label>Farm name
+            <input value={farm.name} onChange={(e) => setFarm({ ...farm, name: e.target.value })} />
+          </label>
+          <label>What you grow
+            <select value={farm.crop_type ?? "garden"} onChange={(e) => setFarm({ ...farm, crop_type: e.target.value })}>
+              {CROP_TYPES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+            </select>
+          </label>
+          <div className="d-pair">
+            <label>Latitude
+              <input type="number" step="0.0001" placeholder="38.6779" value={farm.latitude ?? ""}
+                onChange={(e) => setFarm({ ...farm, latitude: e.target.value ? Number(e.target.value) : null })} />
+            </label>
+            <label>Longitude
+              <input type="number" step="0.0001" placeholder="-121.1761" value={farm.longitude ?? ""}
+                onChange={(e) => setFarm({ ...farm, longitude: e.target.value ? Number(e.target.value) : null })} />
+            </label>
+          </div>
+          <button type="button" className="btn-secondary" onClick={fillLocation}>Use my current location</button>
+          <label>Elevation in meters (optional)
+            <input type="number" placeholder="70" value={farm.elevation ?? ""}
+              onChange={(e) => setFarm({ ...farm, elevation: e.target.value ? Number(e.target.value) : null })} />
+          </label>
+        </div>
+      </section>
+
+      <section className="d-setting">
+        <div>
+          <h2 className="d-h2">Text alerts</h2>
+          <p>We text you when a reading drops below your level. 30% is a sensible place to start for most crops.</p>
+        </div>
+        <div className="d-fields">
+          <label>Mobile number
+            <input value={farm.phone ?? ""} onChange={(e) => setFarm({ ...farm, phone: e.target.value })} placeholder="+1 555 123 4567" type="tel" />
+          </label>
+          <label>
+            <span className="d-row">Text me below <strong>{farm.alert_threshold}%</strong></span>
+            <input type="range" min={10} max={70} value={farm.alert_threshold}
+              onChange={(e) => setFarm({ ...farm, alert_threshold: Number(e.target.value) })} />
+          </label>
+          <label>
+            <span className="d-row">Wait between texts <strong>{farm.alert_frequency_hours} {farm.alert_frequency_hours === 1 ? "hour" : "hours"}</strong></span>
+            <input type="range" min={1} max={24} value={farm.alert_frequency_hours}
+              onChange={(e) => setFarm({ ...farm, alert_frequency_hours: Number(e.target.value) })} />
+          </label>
+          <div className="d-row">
+            <span>Frost warnings<small>A text when it drops below 35°F outside</small></span>
+            <Switch on={!!farm.frost_alerts_enabled} label="Frost warnings"
+              onChange={() => setFarm({ ...farm, frost_alerts_enabled: !farm.frost_alerts_enabled })} />
+          </div>
+        </div>
+      </section>
+
       {isOwner && (
-      <div className="card space-y-4">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "rgba(46,107,31,0.1)" }}>
-            <Wifi size={14} style={{ color: "var(--green)" }} />
-          </div>
-          <div>
-            <h2 className="font-bold text-sm">Gateway pairing code</h2>
-            <p className="text-xs" style={{ color: "var(--muted)" }}>Links your gateway to this farm</p>
-          </div>
+        <div className="d-save">
+          <button onClick={save} disabled={saving} className="btn-primary">{saving ? "Saving…" : "Save changes"}</button>
+          {savedMsg && <p className={`d-msg${savedMsg === "Saved" ? "" : " d-msg-bad"}`} role="status">{savedMsg}</p>}
         </div>
-
-        <div
-          className="rounded-2xl py-5 px-4 text-center"
-          style={{
-            background: "var(--accent-wash)",
-            border: "1px solid var(--border)",
-          }}
-        >
-          <div className="flex items-center justify-center gap-3">
-            <span className="text-4xl font-black tracking-[0.25em]" style={{ color: "var(--green)" }}>
-              {pairCode ?? "······"}
-            </span>
-            {pairCode && (
-              <button onClick={copyCode} className="btn-secondary !px-3 !min-h-0 !py-2 shrink-0" aria-label="Copy pairing code">
-                {copiedCode ? <Check size={15} style={{ color: "var(--green)" }} /> : <Copy size={15} />}
-              </button>
-            )}
-          </div>
-        </div>
-
-        <p className="text-xs leading-relaxed" style={{ color: "var(--muted)" }}>
-          Setting up a gateway? Plug it in, join the <strong>“Soilify-Setup”</strong> WiFi from your phone,
-          then pick your home WiFi and type this code on the page that opens.
-          Sensors appear below automatically — nothing to type or flash.
-        </p>
-      </div>
       )}
 
-      {/* Share farm (owner only) */}
       {isOwner && (
-      <div className="card space-y-3">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "rgba(46,107,31,0.1)" }}>
-            <Share2 size={14} style={{ color: "var(--green)" }} />
-          </div>
+        <section className="d-setting">
           <div>
-            <h2 className="font-bold text-sm">Share farm access</h2>
-            <p className="text-xs" style={{ color: "var(--muted)" }}>Send this link so family/team can view your farm</p>
+            <h2 className="d-h2">Gateway pairing</h2>
+            <p>This code links your gateway to this farm. You only type it once.</p>
           </div>
-        </div>
-
-        {!shareLink ? (
-          <button onClick={generateShareLink} disabled={shareLoading} className="btn-secondary w-full">
-            {shareLoading ? <RefreshCw size={14} className="animate-spin" /> : <Share2 size={14} />}
-            {shareLoading ? "Generating…" : "Generate invite link"}
-          </button>
-        ) : (
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <code className="flex-1 rounded-xl px-3 py-2.5 text-xs break-all font-mono"
-                style={{ background: "rgba(46,107,31,0.05)", border: "1px solid rgba(46,107,31,0.12)", color: "var(--foreground)" }}>
-                {shareLink}
-              </code>
-              <button onClick={copyShare} className="btn-secondary !px-3 shrink-0" aria-label="Copy share link">
-                {copiedShare ? <Check size={15} style={{ color: "var(--green)" }} /> : <Copy size={15} />}
-              </button>
+          <div className="d-fields">
+            <div className="d-code">
+              <span>{pairCode ?? "Loading"}</span>
+              {pairCode && <button onClick={copyCode} className="btn-secondary">{copiedCode ? "Copied" : "Copy"}</button>}
             </div>
-            <p className="text-xs" style={{ color: "var(--muted)" }}>
-              Anyone with this link can view your farm.{" "}
-              <button onClick={revokeShareLink} className="underline !min-h-0 !p-0 !bg-transparent !border-0 font-medium" style={{ color: "var(--red)" }}>
-                Revoke link
-              </button>
-            </p>
+            <ol className="d-steps">
+              <li>Plug the gateway in near your Wi-Fi router.</li>
+              <li>On your phone, join the Wi-Fi network called Soilify-Setup. A page opens by itself.</li>
+              <li>Pick your own Wi-Fi, type its password, and enter this code.</li>
+            </ol>
           </div>
-        )}
-      </div>
+        </section>
       )}
 
-      {/* Sensors */}
-      <div className="card space-y-4">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "rgba(46,107,31,0.1)" }}>
-            <Radio size={14} style={{ color: "var(--green)" }} />
-          </div>
-          <h2 className="font-bold text-sm">Sensors</h2>
-          {nodes.length > 0 && (
-            <span className="ml-auto text-xs font-semibold px-2 py-0.5 rounded-full"
-              style={{ background: "rgba(46,107,31,0.1)", color: "var(--green)" }}>
-              {nodes.length} active
-            </span>
-          )}
+      <section className="d-setting" id="sensors">
+        <div>
+          <h2 className="d-h2">Sensors</h2>
+          <p>Name each one after the spot it&apos;s in, so alerts and charts make sense at a glance.</p>
         </div>
-
-        {nodes.length > 0 && (
-          <ul className="space-y-2">
-            {nodes.map((n) => (
-              <li key={n.id} className="rounded-xl px-4 py-3 space-y-2"
-                style={{ background: "rgba(46,107,31,0.04)", border: "1px solid rgba(46,107,31,0.1)" }}>
-                <div className="flex items-center justify-between gap-2">
+        <div className="d-fields">
+          {nodes.length === 0 ? (
+            <p className="d-empty">No sensors yet. Once the gateway is paired, they show up here within 15 minutes of being switched on.</p>
+          ) : (
+            <ul className="d-list">
+              {nodes.map((n) => (
+                <li key={n.id}>
                   {editingId === n.id ? (
-                    <div className="flex items-center gap-2 flex-1">
-                      <input
-                        value={editName}
-                        onChange={(e) => setEditName(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && renameNode(n.id)}
-                        autoFocus
-                        className="!min-h-0 !py-2 text-sm"
-                        placeholder="e.g. North field"
-                      />
-                      <button onClick={() => renameNode(n.id)}
-                        className="w-9 h-9 flex items-center justify-center rounded-lg !min-h-0 !p-0 !border-0 shrink-0"
-                        style={{ background: "rgba(46,107,31,0.12)", color: "var(--green)" }} aria-label="Save name">
-                        <Check size={15} />
-                      </button>
-                    </div>
+                    <form className="d-rename" onSubmit={(e) => { e.preventDefault(); renameNode(n.id); }}>
+                      <input value={editName} onChange={(e) => setEditName(e.target.value)} autoFocus aria-label="Sensor name" placeholder="North field" />
+                      <button type="submit" className="btn-primary">Save</button>
+                    </form>
+                  ) : removingId === n.id ? (
+                    <>
+                      <span>Remove {n.name}?<small>It comes back on its own if it&apos;s still switched on.</small></span>
+                      <span className="d-actions">
+                        <button className="d-textbtn" onClick={() => setRemovingId(null)}>Keep</button>
+                        <button className="d-textbtn d-bad" onClick={() => { setRemovingId(null); removeNode(n.id); }}>Remove</button>
+                      </span>
+                    </>
                   ) : (
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm truncate">{n.name}</span>
-                        <button
-                          onClick={() => { setEditingId(n.id); setEditName(n.name === "New sensor" ? "" : n.name); }}
-                          className="w-6 h-6 flex items-center justify-center rounded-md !min-h-0 !p-0 !bg-transparent !border-0 shrink-0"
-                          style={{ color: "var(--muted)" }} aria-label="Rename sensor">
-                          <Pencil size={12} />
-                        </button>
-                        {n.name === "New sensor" && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0"
-                            style={{ background: "rgba(184,134,11,0.12)", color: "var(--yellow)" }}>
-                            just joined — give it a name
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-xs font-mono mt-0.5" style={{ color: "var(--muted)" }}>{n.node_id}</div>
-                    </div>
+                    <>
+                      <span>{n.name}<small>{n.node_id}</small></span>
+                      {isOwner && (
+                        <span className="d-actions">
+                          <button className="d-textbtn" onClick={() => { setEditingId(n.id); setEditName(n.name === "New sensor" ? "" : n.name); }}>
+                            {n.name === "New sensor" ? "Give it a name" : "Rename"}
+                          </button>
+                          <button className="d-textbtn" onClick={() => setRemovingId(n.id)}>Remove</button>
+                        </span>
+                      )}
+                    </>
                   )}
-                  <button onClick={() => removeNode(n.id)}
-                    className="w-8 h-8 flex items-center justify-center rounded-lg transition-colors !min-h-0 !p-0 !bg-transparent !border-0 hover:bg-red-50 shrink-0"
-                    style={{ color: "var(--muted)" }} aria-label="Remove sensor">
-                    <Trash2 size={15} />
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
+                </li>
+              ))}
+            </ul>
+          )}
 
-        {nodes.length === 0 && (
-          <div className="rounded-xl px-4 py-5 text-center"
-            style={{ background: "rgba(46,107,31,0.04)", border: "1px dashed rgba(46,107,31,0.25)" }}>
-            <Radio size={18} className="mx-auto mb-2" style={{ color: "var(--muted)" }} />
-            <p className="text-sm font-medium">No sensors yet</p>
-            <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>
-              Once your gateway is paired, sensors show up here on their own within 15 minutes of powering on.
-            </p>
-          </div>
-        )}
-
-        {/* Advanced: legacy device keys + manual add */}
-        <div className="pt-2 border-t" style={{ borderColor: "var(--border)" }}>
-          <button
-            onClick={() => setShowAdvanced((v) => !v)}
-            className="flex items-center gap-1.5 text-xs font-semibold !min-h-0 !p-0 !bg-transparent !border-0"
-            style={{ color: "var(--muted)" }}
-          >
-            {showAdvanced ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-            Advanced (manual setup)
-          </button>
-
-          {showAdvanced && (
-            <div className="space-y-4 mt-3">
-              <div className="space-y-1.5">
-                <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted)" }}>Farm ID (legacy firmware)</p>
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 rounded-xl px-3 py-2.5 text-xs break-all font-mono"
-                    style={{ background: "rgba(46,107,31,0.05)", border: "1px solid rgba(46,107,31,0.12)", color: "var(--foreground)" }}>
-                    {farm.id}
-                  </code>
-                  <button
-                    onClick={() => { navigator.clipboard.writeText(farm.id); setCopiedFarmId(true); setTimeout(() => setCopiedFarmId(false), 1500); }}
-                    className="btn-secondary !px-3 shrink-0" aria-label="Copy Farm ID">
-                    {copiedFarmId ? <Check size={15} style={{ color: "var(--green)" }} /> : <Copy size={15} />}
-                  </button>
-                </div>
-              </div>
-
-              {nodes.length > 0 && (
-                <div className="space-y-1.5">
-                  <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted)" }}>Device IDs (legacy firmware)</p>
-                  {nodes.map((n) => (
-                    <div key={n.id} className="flex items-center gap-2">
-                      <code className="flex-1 text-[10px] font-mono rounded-lg px-2 py-1.5 break-all"
-                        style={{ background: "rgba(0,0,0,0.05)", color: "var(--muted)" }}>
-                        {n.id}
-                      </code>
-                      <button onClick={() => navigator.clipboard.writeText(n.id)}
-                        className="shrink-0 w-7 h-7 flex items-center justify-center rounded-lg !min-h-0 !p-0 !bg-transparent !border-0"
-                        style={{ color: "var(--muted)" }} title="Copy Device ID">
-                        <Copy size={12} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted)" }}>Add a sensor manually</p>
-                <input value={newNodeId} onChange={(e) => setNewNodeId(e.target.value)} placeholder="Node ID (from your sketch)" />
-                <input value={newNodeName} onChange={(e) => setNewNodeName(e.target.value)} placeholder="Display name (e.g. South Field)" />
-                <button onClick={addNode} disabled={!newNodeId.trim()} className="btn-secondary w-full">
-                  <Plus size={16} /> Add sensor
+          <details className="d-more" open={showAdvanced} onToggle={(e) => setShowAdvanced(e.currentTarget.open)}>
+            <summary>Manual setup for older sensors</summary>
+            <div className="d-fields">
+              <p className="d-fine">Only needed for sensors that connect over Wi-Fi without a gateway.</p>
+              <div className="d-id"><span>Farm ID<small>{farm.id}</small></span>
+                <button className="d-textbtn" onClick={() => { navigator.clipboard.writeText(farm.id); setCopiedFarmId(true); setTimeout(() => setCopiedFarmId(false), 1500); }}>
+                  {copiedFarmId ? "Copied" : "Copy"}
                 </button>
-                {nodeError && <p className="text-sm text-center" style={{ color: "var(--red)" }}>{nodeError}</p>}
               </div>
+              {nodes.map((n) => (
+                <div className="d-id" key={n.id}><span>{n.name} device ID<small>{n.id}</small></span>
+                  <button className="d-textbtn" onClick={() => navigator.clipboard.writeText(n.id)}>Copy</button>
+                </div>
+              ))}
+              <label>Node ID from your sketch<input value={newNodeId} onChange={(e) => setNewNodeId(e.target.value)} /></label>
+              <label>Name<input value={newNodeName} onChange={(e) => setNewNodeName(e.target.value)} placeholder="South field" /></label>
+              <button onClick={addNode} disabled={!newNodeId.trim()} className="btn-secondary">Add sensor</button>
+              {nodeError && <p className="d-msg d-msg-bad" role="alert">{nodeError}</p>}
+            </div>
+          </details>
+        </div>
+      </section>
+
+      {isOwner && (
+        <section className="d-setting">
+          <div>
+            <h2 className="d-h2">Share this farm</h2>
+            <p>Send a link to family or someone who works with you. They can see everything but can&apos;t change it.</p>
+          </div>
+          <div className="d-fields">
+            {!shareLink ? (
+              <button onClick={generateShareLink} disabled={shareLoading} className="btn-secondary">{shareLoading ? "Making a link…" : "Get a share link"}</button>
+            ) : (
+              <>
+                <div className="d-id"><span><small>{shareLink}</small></span>
+                  <button className="d-textbtn" onClick={copyShare}>{copiedShare ? "Copied" : "Copy"}</button>
+                </div>
+                <p className="d-fine">Anyone with this link can view your farm.</p>
+                <button onClick={revokeShareLink} className="d-textbtn d-bad">Turn this link off</button>
+              </>
+            )}
+          </div>
+        </section>
+      )}
+
+      <section className="d-setting">
+        <div>
+          <h2 className="d-h2">Delete account</h2>
+          <p>This permanently deletes your account, your farm and every reading. It can&apos;t be undone.</p>
+        </div>
+        <div className="d-fields">
+          {!confirmDelete ? (
+            <button onClick={() => setConfirmDelete(true)} className="btn-danger">Delete account</button>
+          ) : (
+            <div className="d-buttons">
+              <button onClick={deleteAccount} disabled={deleting} className="btn-danger">{deleting ? "Deleting…" : "Yes, delete everything"}</button>
+              <button onClick={() => setConfirmDelete(false)} className="btn-secondary">Keep my account</button>
             </div>
           )}
         </div>
-      </div>
-
-      {/* Danger zone */}
-      <div className="card space-y-3" style={{ borderColor: "rgba(192,57,43,0.2)" }}>
-        <div className="flex items-center gap-2">
-          <UserX size={15} style={{ color: "var(--red)" }} />
-          <h2 className="font-bold text-sm" style={{ color: "var(--red)" }}>Danger zone</h2>
-        </div>
-        <p className="text-xs" style={{ color: "var(--muted)" }}>
-          Permanently deletes your account, farm, all sensor data, and readings. This cannot be undone.
-        </p>
-        {!confirmDelete ? (
-          <button onClick={() => setConfirmDelete(true)}
-            className="w-full rounded-xl py-2.5 text-sm font-semibold transition-all !min-h-0"
-            style={{ background: "rgba(192,57,43,0.06)", border: "1px solid rgba(192,57,43,0.2)", color: "var(--red)" }}>
-            Delete account
-          </button>
-        ) : (
-          <div className="space-y-2">
-            <p className="text-sm font-semibold text-center" style={{ color: "var(--red)" }}>Are you sure? This is permanent.</p>
-            <div className="flex gap-2">
-              <button onClick={() => setConfirmDelete(false)} className="btn-secondary flex-1 !min-h-0">Cancel</button>
-              <button onClick={deleteAccount} disabled={deleting}
-                className="flex-1 rounded-xl py-2.5 text-sm font-bold transition-all !min-h-0"
-                style={{ background: "var(--red)", color: "#fff" }}>
-                {deleting ? "Deleting…" : "Yes, delete everything"}
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+      </section>
     </main>
   );
 }

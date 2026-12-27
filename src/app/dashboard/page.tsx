@@ -1,13 +1,10 @@
 import { createClient, createServiceClient } from "@/lib/supabase/server";
-import FarmStatusCard from "@/components/dashboard/FarmStatusCard";
 import AIDiagnosisCard from "@/components/dashboard/AIDiagnosisCard";
-import IrrigationPrediction from "@/components/dashboard/IrrigationPrediction";
 import PWAPrompt from "@/components/PWAPrompt";
-import ETCard from "@/components/dashboard/ETCard";
-import WaterHero from "@/components/dashboard/WaterHero";
+import DashboardLive from "@/components/dashboard/DashboardLive";
 import WelcomeTour from "@/components/dashboard/WelcomeTour";
-import SensorList, { type SensorItem } from "@/components/dashboard/SensorList";
-import type { Reading, SensorNode, Diagnosis, Farm } from "@/types";
+import type { SensorItem } from "@/components/dashboard/SensorPanel";
+import type { SensorNode, Diagnosis, Farm } from "@/types";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -45,32 +42,29 @@ export default async function DashboardPage() {
   const farm = await getActiveFarm(svc, user.id);
   if (!farm) redirect("/onboarding");
 
-  const { data: nodes } = await svc
+  const { data: nodeRows } = await svc
     .from("sensor_nodes").select("*").eq("farm_id", farm.id).order("created_at", { ascending: true });
+  const nodes = (nodeRows ?? []) as SensorNode[];
 
-  const primaryNode: SensorNode | null = (nodes?.[0] as SensorNode) ?? null;
+  // eslint-disable-next-line react-hooks/purity -- server component, rendered once per request
+  const serverNow = Date.now();
+  const dayAgo = new Date(serverNow - 86_400_000).toISOString();
 
-  const { data: latestReading } = await svc
-    .from("readings").select("*").eq("farm_id", farm.id)
-    .order("created_at", { ascending: false }).limit(1).maybeSingle();
-
-  // Latest reading for EACH sensor, so multiple sensors all show up.
+  // Latest reading plus the last 24 hours, for each sensor on its own.
   const sensors: SensorItem[] = await Promise.all(
-    ((nodes ?? []) as SensorNode[]).map(async (n) => {
-      const { data: r } = await svc
-        .from("readings")
-        .select("moisture_percent, created_at")
-        .eq("farm_id", farm.id)
-        .eq("node_id", n.node_id)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+    nodes.map(async (n) => {
+      const base = () => svc.from("readings").select("moisture_percent, created_at").eq("farm_id", farm.id).eq("node_id", n.node_id);
+      const [{ data: last }, { data: day }] = await Promise.all([
+        base().order("created_at", { ascending: false }).limit(1).maybeSingle(),
+        base().gte("created_at", dayAgo).order("created_at", { ascending: true }).limit(1000),
+      ]);
       return {
         id: n.id,
         name: n.name,
         node_id: n.node_id,
-        moisture: (r?.moisture_percent as number) ?? null,
-        created_at: (r?.created_at as string) ?? null,
+        moisture: (last?.moisture_percent as number) ?? null,
+        created_at: (last?.created_at as string) ?? null,
+        day: (day ?? []).map((r) => ({ t: new Date(r.created_at as string).getTime(), m: r.moisture_percent as number })),
       };
     })
   );
@@ -80,23 +74,12 @@ export default async function DashboardPage() {
     .order("created_at", { ascending: false }).limit(1).maybeSingle();
 
   return (
-    <>
-    <WelcomeTour />
-    <main className="px-4 sm:px-6 py-5 max-w-2xl mx-auto space-y-4 stagger">
-      <WaterHero />
-      <FarmStatusCard
-        initialReading={latestReading as Reading | null}
-        node={primaryNode}
-        farmId={farm.id}
-        farmLat={farm.latitude ?? null}
-        farmLon={farm.longitude ?? null}
-      />
-      {sensors.length > 1 && <SensorList sensors={sensors} />}
-      <AIDiagnosisCard diagnosis={latestDiagnosis as Diagnosis | null} farmId={farm.id} />
-      <ETCard />
-      <IrrigationPrediction diagnosis={latestDiagnosis as Diagnosis | null} />
+    <main>
+      <WelcomeTour />
       <PWAPrompt />
+      <DashboardLive sensors={sensors} farmId={farm.id} serverNow={serverNow}>
+        <AIDiagnosisCard diagnosis={latestDiagnosis as Diagnosis | null} farmId={farm.id} />
+      </DashboardLive>
     </main>
-    </>
   );
 }

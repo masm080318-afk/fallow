@@ -2,62 +2,26 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, LineChart, MessageSquare, Bell, Settings } from "lucide-react";
+import { Bell, ChartSpline, Droplet, MessageSquare, Settings } from "lucide-react";
+import { isActive, NAV_ITEMS } from "./navItems";
 
-const items = [
-  { href: "/dashboard",           label: "Home",     icon: Home },
-  { href: "/dashboard/charts",    label: "Charts",   icon: LineChart },
-  { href: "/dashboard/assistant", label: "AI",       icon: MessageSquare },
-  { href: "/dashboard/alerts",    label: "Alerts",   icon: Bell },
-  { href: "/dashboard/settings",  label: "Settings", icon: Settings },
-];
+const ICONS = [Droplet, ChartSpline, MessageSquare, Bell, Settings];
 
+/** Bottom tabs on phones. Wider screens use the links in the header. */
 export default function Navbar() {
   const pathname = usePathname();
-
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-30 pb-[env(safe-area-inset-bottom)]">
-      <div
-        style={{
-          background: "var(--paper)",
-          borderTop: "1px solid var(--border)",
-        }}
-      >
-        <ul className="grid grid-cols-5 max-w-lg mx-auto">
-          {items.map(({ href, label, icon: Icon }) => {
-            const active = href === "/dashboard"
-              ? pathname === "/dashboard"
-              : pathname.startsWith(href);
-            return (
-              <li key={href}>
-                <Link
-                  href={href}
-                  className="relative flex flex-col items-center gap-1 py-3 text-xs transition-all duration-200"
-                  style={{ color: active ? "var(--green)" : "var(--muted)" }}
-                >
-                  {active && (
-                    <span
-                      className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full"
-                      style={{ background: "var(--green)" }}
-                    />
-                  )}
-                  <span
-                    className="flex items-center justify-center w-9 h-9 rounded-xl transition-all duration-200"
-                    style={active ? {
-                      background: "rgba(46,107,31,0.1)",
-                    } : undefined}
-                  >
-                    <Icon size={19} strokeWidth={active ? 2.4 : 1.8} />
-                  </span>
-                  <span style={{ fontSize: "10px", fontWeight: active ? 600 : 400, lineHeight: 1, marginTop: -2 }}>
-                    {label}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+    <nav className="d-tabs" aria-label="Dashboard">
+      {NAV_ITEMS.map(({ href, label }, i) => {
+        const Icon = ICONS[i];
+        const active = isActive(pathname, href);
+        return (
+          <Link key={href} href={href} aria-current={active ? "page" : undefined}>
+            <Icon size={22} strokeWidth={active ? 2.3 : 1.7} aria-hidden="true" />
+            {label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

@@ -1,29 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Sprout, Droplets, Radio, CircleHelp, ArrowRight } from "lucide-react";
 
 const SLIDES = [
-  {
-    icon: Sprout,
-    title: "Welcome to Soilify",
-    text: "Your whole farm at a glance. Here's the 20-second tour — you can replay it anytime from Help.",
-  },
-  {
-    icon: Droplets,
-    title: "One answer, every morning",
-    text: "The banner at the top tells you the only thing that matters: water today, or skip. We do the math from live weather and your soil.",
-  },
-  {
-    icon: Radio,
-    title: "Sensors report on their own",
-    text: "Field sensors check in every 15 minutes. The gauge, charts and alerts update live — no refreshing, no buttons.",
-  },
-  {
-    icon: CircleHelp,
-    title: "Stuck? Help is one tap away",
-    text: "Gateway setup steps, FAQs and this tour live behind the ? icon in the top bar.",
-  },
+  { title: "Welcome to Soilify", text: "A quick look around before you start. It takes about twenty seconds, and you can replay it from Help." },
+  { title: "Start at the top", text: "The first thing you see is today's call: water, or leave it. It checks today's weather against each of your sensors and names the spots that need it." },
+  { title: "Sensors look after themselves", text: "They check in every 15 minutes. Readings, charts and alerts update on their own, so there's nothing to refresh." },
+  { title: "Something not working?", text: "Help has the setup steps, common questions, and what to check when a sensor goes quiet." },
 ];
 
 const STORAGE_KEY = "soilify_tour_seen";
@@ -45,64 +28,22 @@ export default function WelcomeTour() {
 
   if (!open) return null;
 
-  const { icon: Icon, title, text } = SLIDES[slide];
+  const { title, text } = SLIDES[slide];
   const isLast = slide === SLIDES.length - 1;
 
   return (
-    <div
-      className="tour-backdrop fixed inset-0 z-50 flex items-center justify-center px-6"
-      style={{ background: "rgba(26,29,23,0.6)" }}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Welcome tour"
-    >
-      {/* key remounts the card per slide so the pop-in replays */}
-      <div
-        key={slide}
-        className="tour-card w-full max-w-sm rounded-2xl p-8"
-        style={{ background: "var(--surface)", border: "1px solid var(--border)" }}
-      >
-        <div
-          className="flex items-center justify-center mb-6"
-          style={{ width: 56, height: 56, borderRadius: 8, background: "var(--accent)" }}
-        >
-          <Icon size={24} color="#fff" />
-        </div>
-
-        <h2 className="font-display text-xl mb-2">{title}</h2>
-        <p className="text-sm leading-relaxed mb-6" style={{ color: "var(--ink-soft)" }}>{text}</p>
-
-        {/* Progress dots */}
-        <div className="flex items-center gap-2 mb-6">
-          {SLIDES.map((_, i) => (
-            <span
-              key={i}
-              className="rounded-full transition-all duration-300"
-              style={{
-                width: i === slide ? 24 : 8,
-                height: 8,
-                background: i === slide ? "var(--accent)" : "var(--border)",
-              }}
-            />
-          ))}
-        </div>
-
-        <div className="flex items-center gap-2">
-          {!isLast && (
-            <button
-              onClick={dismiss}
-              className="flex-1 rounded-lg py-2 text-sm font-semibold !min-h-0 !bg-transparent !border-0 transition-colors hover:text-[var(--ink)]"
-              style={{ color: "var(--ink-soft)" }}
-            >
-              Skip
+    <div className="tour-backdrop d-tour" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+      <div className="tour-card">
+        <h2 id="tour-title">{title}</h2>
+        <p>{text}</p>
+        <div className="d-row">
+          <span className="d-fine">{slide + 1} of {SLIDES.length}</span>
+          <span className="d-buttons">
+            {!isLast && <button onClick={dismiss} className="d-textbtn">Skip</button>}
+            <button autoFocus onClick={() => (isLast ? dismiss() : setSlide((s) => s + 1))} className="btn-primary">
+              {isLast ? "Go to my farm" : "Next"}
             </button>
-          )}
-          <button
-            onClick={() => (isLast ? dismiss() : setSlide((s) => s + 1))}
-            className="btn-primary flex-1 !min-h-0 !py-2 text-sm"
-          >
-            {isLast ? "Show me my farm" : "Next"} <ArrowRight size={14} />
-          </button>
+          </span>
         </div>
       </div>
     </div>

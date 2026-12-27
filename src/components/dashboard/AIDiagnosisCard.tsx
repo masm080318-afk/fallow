@@ -1,17 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Sparkles, CheckCircle2, AlertTriangle, AlertOctagon, Loader2, Camera, Radio } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { Camera as NativeCamera, CameraResultType, CameraSource } from "@capacitor/camera";
 import type { Diagnosis } from "@/types";
-import CardHeader from "./CardHeader";
-
-const statusConfig = {
-  Healthy:      { icon: CheckCircle2,  color: "text-green",  bg: "rgba(46,107,31,0.08)",   border: "rgba(46,107,31,0.2)" },
-  "Water Soon": { icon: AlertTriangle, color: "text-yellow", bg: "rgba(184,134,11,0.08)",  border: "rgba(184,134,11,0.2)" },
-  "Water Now":  { icon: AlertOctagon,  color: "text-red",    bg: "rgba(192,57,43,0.08)",   border: "rgba(192,57,43,0.2)" },
-} as const;
 
 export default function AIDiagnosisCard({
   diagnosis: initialDiagnosis,
@@ -100,70 +92,60 @@ export default function AIDiagnosisCard({
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Failed");
-      setRequestMsg("Photo requested — camera will capture within 30 seconds.");
+      setRequestMsg("Photo requested. The camera will take it within 30 seconds.");
       setTimeout(() => setRequestMsg(null), 15000);
     } catch (e) { setError(e instanceof Error ? e.message : "Something went wrong"); }
     setRequestLoading(false);
   };
 
-  const cfg = diagnosis ? (statusConfig[diagnosis.status] ?? statusConfig.Healthy) : null;
-  const Icon = cfg?.icon;
   const busy = loading || photoLoading || requestLoading;
+  const days = diagnosis?.days_until_irrigation ?? null;
+  const bestTime = diagnosis?.best_watering_window ?? null;
+  const tone = diagnosis?.status === "Water Now" ? "dry" : diagnosis?.status === "Water Soon" ? "soon" : "good";
 
   return (
-    <div className="card">
-      <CardHeader
-        icon={Sparkles}
-        title="Plant health"
-        sub="AI analysis of soil trends & photos"
-        right={
-          diagnosis && cfg ? (
-            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${cfg.color}`}
-              style={{ background: cfg.bg, border: `1px solid ${cfg.border}` }}>
-              {diagnosis.confidence} confidence
-            </span>
-          ) : undefined
-        }
-      />
+    <section className="d-health">
+      <h2 className="d-h2">Plant health</h2>
 
-      {/* Result */}
-      {diagnosis && Icon && cfg ? (
+      {diagnosis ? (
         <>
-          <div className="flex items-start gap-3 rounded-xl p-3 mb-3"
-            style={{ background: cfg.bg, border: `1px solid ${cfg.border}` }}>
-            <Icon className={`${cfg.color} shrink-0 mt-0.5`} size={20} />
-            <div>
-              <h3 className={`font-bold text-sm ${cfg.color}`}>{diagnosis.status}</h3>
-              <p className="text-sm text-foreground/80 mt-1 leading-relaxed">{diagnosis.explanation}</p>
-            </div>
-          </div>
-          <p className="text-xs text-muted mb-3">
-            Last checked {new Date(diagnosis.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+          <p className={`d-verdict d-zone-${tone}`}>{diagnosis.status === "Healthy" ? "Looks healthy" : diagnosis.status === "Water Now" ? "Water now" : "Water soon"}</p>
+          <p>{diagnosis.explanation}</p>
+          {(days !== null || bestTime) && (
+            <dl className="d-pairs">
+              {days !== null && <div><dt>Next watering</dt><dd>{days === 0 ? "Today" : `In ${days} ${days === 1 ? "day" : "days"}`}</dd></div>}
+              {bestTime && <div><dt>Best time</dt><dd>{bestTime}</dd></div>}
+            </dl>
+          )}
+          <p className="d-fine">
+            AI estimate from {new Date(diagnosis.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })},
+            {" "}{diagnosis.confidence.toLowerCase()} confidence. A starting point, not a diagnosis.
           </p>
         </>
       ) : (
-        <p className="text-muted text-sm mb-3">
-          Run a soil diagnosis or take a photo of your crops for visual AI analysis.
+        <p>
+          Have AI look over your recent readings, or take a photo of a plant that looks off. You&apos;ll get a plain
+          explanation of what might be going on and when to water next.
         </p>
       )}
 
-      {error && <p className="text-xs mb-3" style={{ color: "var(--red)" }}>{error}</p>}
-      {requestMsg && <p className="text-xs mb-3 text-green font-medium">{requestMsg}</p>}
+      {error && <p className="d-msg d-msg-bad" role="alert">{error}</p>}
+      {requestMsg && <p className="d-msg" role="status">{requestMsg}</p>}
 
       <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden"
         onChange={(e) => { const f = e.target.files?.[0]; if (f) runPhotoDiagnosis(f); e.target.value = ""; }} />
 
-      <div className="flex gap-2 mb-2">
-        <button onClick={runDiagnosis} disabled={busy} className="btn-primary flex-1">
-          {loading ? <><Loader2 size={14} className="animate-spin" /> Analyzing…</> : <><Sparkles size={14} /> {diagnosis ? "Re-run" : "Soil diagnosis"}</>}
+      <div className="d-buttons">
+        <button onClick={handlePhotoButtonClick} disabled={busy} className="btn-primary">
+          {photoLoading ? "Looking at your photo…" : "Check a photo"}
         </button>
-        <button onClick={handlePhotoButtonClick} disabled={busy} className="btn-secondary flex-1">
-          {photoLoading ? <><Loader2 size={14} className="animate-spin" /> Analyzing…</> : <><Camera size={14} /> Photo</>}
+        <button onClick={runDiagnosis} disabled={busy} className="btn-secondary">
+          {loading ? "Checking readings…" : "Check my readings"}
         </button>
       </div>
-      <button onClick={requestLivePhoto} disabled={busy} className="btn-secondary w-full">
-        {requestLoading ? <><Loader2 size={14} className="animate-spin" /> Requesting…</> : <><Radio size={14} /> Request live camera photo</>}
+      <button onClick={requestLivePhoto} disabled={busy} className="d-textbtn">
+        {requestLoading ? "Requesting…" : "Take a photo with the field camera"}
       </button>
-    </div>
+    </section>
   );
 }

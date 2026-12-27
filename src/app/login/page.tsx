@@ -7,7 +7,7 @@ import { Capacitor } from "@capacitor/core";
 import { App as CapApp } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
 import { createClient } from "@/lib/supabase/client";
-import { Droplets, MessageSquare, Bell } from "lucide-react";
+import "./login.css";
 
 // Custom URL scheme registered in Info.plist (CFBundleURLTypes). OAuth
 // providers redirect here instead of to soilifylabs.com/auth/callback when
@@ -67,32 +67,22 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center px-6 py-16" style={{ background: "var(--ink)" }}>
-      <div className="w-full max-w-sm animate-fade-up">
+    <main className="l-page">
+      <div className="l-panel">
+        <Link href={Capacitor.isNativePlatform() ? "/login" : "/"} className="l-brand">
+          <Image src="/logo-icon.png" alt="" width={32} height={34} priority />
+          Soilify Labs
+        </Link>
 
-        {/* Brand */}
-        <div className="flex items-center gap-2 mb-8">
-          <Image src="/logo-icon.png" alt="Soilify Labs" width={40} height={40} priority />
-          <div>
-            <h1 className="font-display text-xl text-white leading-tight">Soilify Labs</h1>
-            <p className="text-xs" style={{ color: "rgba(255,255,255,0.45)" }}>Precision agriculture for small farms</p>
-          </div>
-        </div>
+        <div className="l-form">
+          <h1>Sign in to your farm</h1>
+          <p>See your latest readings, today&apos;s watering call, and how each spot has been drying out.</p>
 
-        {/* Panel */}
-        <div
-          className="rounded-2xl p-8"
-          style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.14)" }}
-        >
-          <h2 className="font-display text-lg text-white mb-1">Sign in to your farm</h2>
-          <p className="text-sm mb-6" style={{ color: "rgba(255,255,255,0.45)" }}>Monitor your soil from anywhere.</p>
-
-          <div className="space-y-2">
+          <div className="l-buttons">
             <button
               onClick={() => signIn("google")}
               disabled={loading}
-              className="w-full flex items-center justify-center gap-2 rounded-lg font-semibold text-sm transition-colors bg-white text-[var(--ink)] hover:bg-[var(--paper)] active:bg-[var(--border)] disabled:opacity-50"
-              style={{ minHeight: 48 }}
+              className="l-btn"
             >
               {loading ? (
                 <>
@@ -116,8 +106,7 @@ export default function LoginPage() {
               <button
                 onClick={() => signIn("apple")}
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-2 rounded-lg font-semibold text-sm transition-colors bg-black text-white hover:bg-neutral-800 active:bg-neutral-900 disabled:opacity-50"
-                style={{ minHeight: 48 }}
+                className="l-btn l-btn-apple"
               >
                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 384 512" fill="currentColor">
                   <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141 4 184.8 4 273.5c0 26.2 4.8 53.3 14.4 81.2 12.8 37.6 59 129.3 107.2 127.8 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-84.1 102.6-121.8-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/>
@@ -127,38 +116,15 @@ export default function LoginPage() {
             )}
           </div>
 
-          {error && (
-            <p className="text-sm mt-4 rounded-lg py-2 px-4"
-              style={{ color: "#E8A896", background: "rgba(168,68,42,0.18)", border: "1px solid rgba(168,68,42,0.35)" }}>
-              {error}
-            </p>
-          )}
-
-          <div className="h-px my-6" style={{ background: "rgba(255,255,255,0.12)" }} />
-
-          <ul className="space-y-4">
-            {[
-              { icon: Droplets,      text: "Live soil moisture from your sensor" },
-              { icon: MessageSquare, text: "AI crop analysis with photos" },
-              { icon: Bell,          text: "SMS alerts when soil gets dry" },
-            ].map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-4 text-sm" style={{ color: "rgba(255,255,255,0.6)" }}>
-                <Icon size={16} className="shrink-0" style={{ color: "rgba(255,255,255,0.4)" }} />
-                {text}
-              </li>
-            ))}
-          </ul>
+          {error && <p className="l-error" role="alert">{error}</p>}
+          <p className="l-fine">
+            New here? Signing in creates your account.{" "}
+            {!Capacitor.isNativePlatform() && <>Don&apos;t have a kit yet? <Link href="/contact">Reserve one</Link>.</>}
+          </p>
         </div>
-
-        <div className="flex items-center gap-2 mt-6 text-xs" style={{ color: "rgba(255,255,255,0.35)" }}>
-          <span>No card needed to sign in</span>
-          {!Capacitor.isNativePlatform() && (
-            <>
-              <span>·</span>
-              <Link href="/" className="underline hover:text-white transition-colors">Back to site</Link>
-            </>
-          )}
-        </div>
+      </div>
+      <div className="l-photo">
+        <Image src="/site/scene/hero-still.jpg" alt="" fill priority sizes="(max-width: 860px) 100vw, 60vw" />
       </div>
     </main>
   );

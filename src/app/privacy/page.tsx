@@ -13,7 +13,7 @@ export default function PrivacyPage() {
       <section className="s-pagehead">
           <div className="s-wrap">
             <h1>Privacy policy</h1>
-            <p className="s-lede">Last updated July 2026</p>
+            <p className="s-lede">Last updated December 2026</p>
           </div>
         </section>
 
@@ -29,12 +29,13 @@ export default function PrivacyPage() {
           <div>
             <h2>Information we collect</h2>
             <ul>
-              <li><strong>Account information</strong> — your name and email address, provided by Google or Apple when you sign in. We never see or store your password.</li>
-              <li><strong>Farm location</strong> — latitude/longitude you provide, used to fetch local weather and calculate watering recommendations.</li>
-              <li><strong>Phone number</strong> — optional, used only to send SMS alerts when your soil moisture crosses a threshold you set.</li>
-              <li><strong>Sensor readings</strong> — soil moisture, temperature, and related data sent automatically by your Soilify hardware.</li>
-              <li><strong>Photos</strong> — crop photos you choose to submit for AI plant-health analysis, taken with your camera or chosen from your photo library. Photos are analyzed and stored so you can review past diagnoses.</li>
-              <li><strong>Push notification token</strong> — a device identifier used to deliver app notifications, generated only if you enable notifications in the app.</li>
+              <li><strong>Account information</strong>: your name and email address, provided by Google or Apple when you sign in. We never see or store your password.</li>
+              <li><strong>Kit reservations</strong>: the name, email, farm size, location and message you send when you reserve a kit, used only to follow up with you.</li>
+              <li><strong>Farm location</strong>: latitude/longitude you provide, used to fetch local weather and calculate watering recommendations.</li>
+              <li><strong>Phone number</strong>: optional, used only to send SMS alerts when your soil moisture crosses a threshold you set.</li>
+              <li><strong>Sensor readings</strong>: soil moisture, temperature, and related data sent automatically by your Soilify hardware.</li>
+              <li><strong>Photos</strong>: crop photos you choose to submit for AI plant-health analysis, taken with your camera or chosen from your photo library. Photos are analyzed and stored so you can review past diagnoses.</li>
+              <li><strong>Push notification token</strong>: a device identifier used to deliver app notifications, generated only if you enable notifications in the app.</li>
             </ul>
           </div>
 
@@ -50,12 +51,13 @@ export default function PrivacyPage() {
           <div>
             <h2>Third parties we use</h2>
             <ul>
-              <li><strong>Supabase</strong> — hosts our database and handles authentication.</li>
-              <li><strong>Google / Apple</strong> — sign-in providers. We only receive your name and email from them.</li>
-              <li><strong>Anthropic</strong> — powers AI crop-photo and soil diagnosis. Photos and readings you submit for diagnosis are sent to Anthropic&apos;s API for analysis.</li>
-              <li><strong>TextBelt</strong> — delivers SMS soil alerts to the phone number you provide.</li>
-              <li><strong>Open-Meteo</strong> — public weather data, queried using your farm&apos;s coordinates (no personal data sent).</li>
-              <li><strong>Vercel</strong> — hosts our website and app backend.</li>
+              <li><strong>Supabase</strong>: hosts our database and handles authentication.</li>
+              <li><strong>Google / Apple</strong>: sign-in providers. We only receive your name and email from them.</li>
+              <li><strong>Anthropic</strong>: powers AI crop-photo and soil diagnosis. Photos and readings you submit for diagnosis are sent to Anthropic&apos;s API for analysis.</li>
+              <li><strong>TextBelt</strong>: delivers SMS soil alerts to the phone number you provide.</li>
+              <li><strong>Open-Meteo</strong>: public weather data, queried using your farm&apos;s coordinates (no personal data sent).</li>
+              <li><strong>Resend</strong>: emails us when you reserve a kit, so your reservation details pass through it.</li>
+              <li><strong>Vercel</strong>: hosts our website and app backend.</li>
             </ul>
           </div>
 

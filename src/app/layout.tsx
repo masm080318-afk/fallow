@@ -1,19 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Fraunces, Schibsted_Grotesk } from "next/font/google";
+import { Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-});
-
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
-  subsets: ["latin"],
-  axes: ["opsz"],
-});
-
-// Public-site typeface (marketing pages only, not the app).
 const schibsted = Schibsted_Grotesk({
   variable: "--font-schibsted",
   subsets: ["latin"],
@@ -51,7 +39,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2E6B1F",
+  themeColor: "#15291b",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -64,7 +52,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${fraunces.variable} ${schibsted.variable} h-full`}>
+    <html lang="en" className={`${schibsted.variable} h-full`}>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {children}
       </body>

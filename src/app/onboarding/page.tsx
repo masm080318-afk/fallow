@@ -139,7 +139,7 @@ export default function OnboardingPage() {
       subtitle: "This is how it'll appear in your dashboard.",
       body: (
         <div className="space-y-2">
-          <label className="text-xs font-semibold uppercase tracking-wider text-white/45">Farm name</label>
+          <label className="text-xs font-semibold text-white/80">Farm name</label>
           <GlassInput value={farmName} onChange={setFarmName} placeholder="e.g. Riverbend Acres" autoFocus />
         </div>
       ),
@@ -168,21 +168,21 @@ export default function OnboardingPage() {
           </button>
 
           {locStatus === "set" && (
-            <p className="text-xs text-white/40 text-center">
-              {lat}, {lon} — you can fine-tune this later in Settings.
+            <p className="text-xs text-white/70 text-center">
+              {lat}, {lon}. You can fine-tune this later in Settings.
             </p>
           )}
 
           {locStatus === "denied" && (
             <p className="text-xs text-center" style={{ color: "#ffb4a8" }}>
-              Couldn&apos;t get your location — enter it below or skip for now.
+              Couldn&apos;t get your location. Enter it below or skip for now.
             </p>
           )}
 
           {!manualLoc ? (
             <button
               onClick={() => setManualLoc(true)}
-              className="w-full text-xs text-white/40 underline !min-h-0 !p-0 !bg-transparent !border-0"
+              className="w-full text-xs text-white/70 underline !min-h-0 !p-0 !bg-transparent !border-0"
             >
               Enter coordinates manually
             </button>
@@ -193,8 +193,8 @@ export default function OnboardingPage() {
             </div>
           )}
 
-          <p className="text-xs text-white/35 text-center">
-            Optional — but without it we can&apos;t tell you when to skip watering.
+          <p className="text-xs text-white/70 text-center">
+            You can skip this, but without it we can&apos;t check the weather for you.
           </p>
         </div>
       ),
@@ -208,17 +208,17 @@ export default function OnboardingPage() {
       body: (
         <div className="space-y-5">
           <div className="space-y-2">
-            <label className="text-xs font-semibold uppercase tracking-wider text-white/45">
-              Mobile number <span className="normal-case font-normal">(optional)</span>
+            <label className="text-xs font-semibold text-white/80">
+              Mobile number <span className="font-normal">(optional)</span>
             </label>
             <GlassInput value={phone} onChange={setPhone} placeholder="+1 555 123 4567" type="tel" />
           </div>
 
           <div className="space-y-3">
-            <label className="text-xs font-semibold uppercase tracking-wider text-white/45">Alert when soil drops below</label>
+            <label className="text-xs font-semibold text-white/80">Alert when soil drops below</label>
             <div className="text-center py-1">
-              <span className="text-5xl font-black" style={{ color: "var(--green-bright)" }}>{threshold}</span>
-              <span className="text-lg text-white/55 ml-1.5">%</span>
+              <span className="text-5xl font-black" style={{ color: "var(--straw)" }}>{threshold}</span>
+              <span className="text-lg text-white/70 ml-1.5">%</span>
             </div>
             <input
               type="range" min={10} max={70}
@@ -226,10 +226,10 @@ export default function OnboardingPage() {
               onChange={(e) => setThreshold(Number(e.target.value))}
               className="w-full !min-h-0 !p-0 !bg-transparent !border-0"
             />
-            <div className="flex justify-between text-xs text-white/35">
+            <div className="flex justify-between text-xs text-white/70">
               <span>10% (dry)</span><span>70% (wet)</span>
             </div>
-            <p className="text-xs text-white/40 text-center">30% is a good default for most crops.</p>
+            <p className="text-xs text-white/70 text-center">30% is a good default for most crops.</p>
           </div>
         </div>
       ),
@@ -239,7 +239,7 @@ export default function OnboardingPage() {
     // ── Step 3: Pair the gateway ──
     {
       title: "Pair your gateway",
-      subtitle: "No wires, no codes to flash — just this.",
+      subtitle: "This links the gateway to your farm. You only do it once.",
       body: (
         <div className="space-y-5">
           {/* The code */}
@@ -247,7 +247,7 @@ export default function OnboardingPage() {
             className="rounded-2xl py-5 px-4 text-center relative"
             style={{ background: "var(--accent)" }}
           >
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] mb-2" style={{ color: "rgba(255,255,255,0.6)" }}>Your pairing code</p>
+            <p className="text-[10px] font-bold mb-2" style={{ color: "rgba(255,255,255,0.6)" }}>Your pairing code</p>
             <div className="flex items-center justify-center gap-3">
               <span className="font-display text-4xl tracking-[0.2em] text-white">
                 {pairCode ?? "······"}
@@ -264,33 +264,33 @@ export default function OnboardingPage() {
               )}
             </div>
             {!pairCode && (
-              <p className="text-xs text-white/40 mt-2">You can also find this code anytime in Settings.</p>
+              <p className="text-xs text-white/70 mt-2">You can also find this code anytime in Settings.</p>
             )}
           </div>
 
           {/* Steps */}
           <div className="space-y-2.5">
             {[
-              { icon: Plug, text: "Plug in your Soilify gateway near your WiFi router" },
-              { icon: Wifi, text: "On your phone, join the WiFi network “Soilify-Setup”" },
-              { icon: KeyRound, text: "Pick your home WiFi and type this code on the page that opens" },
+              { icon: Plug, text: "Plug in your Soilify gateway near your Wi-Fi router" },
+              { icon: Wifi, text: "On your phone, join the Wi-Fi network “Soilify-Setup”" },
+              { icon: KeyRound, text: "Pick your home Wi-Fi and type this code on the page that opens" },
             ].map(({ icon: Icon, text }, i) => (
               <div key={i} className="flex items-center gap-3 rounded-xl px-3.5 py-3"
                 style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.09)" }}>
                 <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
                   style={{ background: "rgba(46,107,31,0.12)" }}>
-                  <Icon size={14} style={{ color: "var(--green-bright)" }} />
+                  <Icon size={14} style={{ color: "var(--straw)" }} />
                 </div>
-                <p className="text-xs text-white/65 leading-snug">
+                <p className="text-xs text-white/80 leading-snug">
                   <span className="font-bold text-white/90 mr-1">{i + 1}.</span>{text}
                 </p>
               </div>
             ))}
           </div>
 
-          <p className="text-xs text-white/40 text-center flex items-center justify-center gap-1.5">
-            <Sparkles size={12} style={{ color: "var(--green-bright)" }} />
-            Sensors appear on your dashboard automatically — nothing to type.
+          <p className="text-xs text-white/70 text-center flex items-center justify-center gap-1.5">
+            <Sparkles size={12} style={{ color: "var(--straw)" }} />
+            Sensors appear on your dashboard by themselves.
           </p>
         </div>
       ),
@@ -303,7 +303,7 @@ export default function OnboardingPage() {
   const isAlertStep = step === 2;
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center px-6 py-10" style={{ background: "var(--ink)" }}>
+    <main className="min-h-screen flex flex-col items-center justify-center px-6 py-10" style={{ background: "var(--deep)" }}>
 
       <div className="relative z-10 w-full max-w-md">
 
@@ -319,7 +319,7 @@ export default function OnboardingPage() {
             <div
               key={i}
               className="h-1 flex-1 rounded-full transition-all duration-300"
-              style={{ background: i <= step ? "var(--accent)" : "rgba(255,255,255,0.14)" }}
+              style={{ background: i <= step ? "var(--straw)" : "rgba(255,255,255,0.14)" }}
             />
           ))}
         </div>
@@ -332,11 +332,11 @@ export default function OnboardingPage() {
             border: "1px solid rgba(255,255,255,0.14)",
           }}
         >
-          <p className="section-label mb-2" style={{ color: "var(--accent)" }}>
+          <p className="section-label mb-2" style={{ color: "rgba(255,255,255,0.7)" }}>
             Step {step + 1} of {steps.length}
           </p>
           <h2 className="font-display text-xl text-white mb-1">{current.title}</h2>
-          <p className="text-sm text-white/40 mb-6">{current.subtitle}</p>
+          <p className="text-sm text-white/70 mb-6">{current.subtitle}</p>
 
           {current.body}
 
@@ -370,8 +370,8 @@ export default function OnboardingPage() {
                 onClick={() => { router.push("/dashboard"); router.refresh(); }}
                 className="flex items-center gap-2 flex-1 justify-center px-5 py-2.5 rounded-xl text-sm font-bold transition-all duration-150 !min-h-0"
                 style={{
-                  background: "var(--accent)",
-                  color: "#fff",
+                  background: "var(--straw)",
+                  color: "var(--ink)",
                 }}
               >
                 Go to dashboard <ArrowRight size={15} />
@@ -382,8 +382,8 @@ export default function OnboardingPage() {
                 disabled={creating}
                 className="flex items-center gap-2 flex-1 justify-center px-5 py-2.5 rounded-xl text-sm font-bold transition-all duration-150 disabled:opacity-50 !min-h-0"
                 style={{
-                  background: "var(--accent)",
-                  color: "#fff",
+                  background: "var(--straw)",
+                  color: "var(--ink)",
                 }}
               >
                 {creating ? "Creating your farm…" : "Create my farm"} {!creating && <ArrowRight size={15} />}
@@ -393,7 +393,7 @@ export default function OnboardingPage() {
                 onClick={() => setStep((s) => s + 1)}
                 disabled={!current.canNext}
                 className="flex items-center gap-2 flex-1 justify-center px-5 py-2.5 rounded-xl text-sm font-bold transition-all duration-150 disabled:opacity-30 !min-h-0"
-                style={{ background: "var(--accent)", color: "#fff" }}
+                style={{ background: "var(--straw)", color: "var(--ink)" }}
               >
                 Continue <ArrowRight size={15} />
               </button>

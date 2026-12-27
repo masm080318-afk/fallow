@@ -1,0 +1,23 @@
+.l-page { display: grid; grid-template-columns: minmax(420px, 2fr) 3fr; min-height: 100svh; background: #fff; }
+.l-panel { display: flex; flex-direction: column; padding: 32px clamp(24px, 4vw, 64px) 48px; }
+.l-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1875rem; letter-spacing: -0.02em; align-self: flex-start; }
+.l-form { margin-block: auto; max-width: 420px; padding-block: 48px; }
+.l-form h1 { font-size: clamp(2.25rem, 3.6vw, 3.25rem); line-height: 1.04; letter-spacing: -0.032em; }
+.l-form p { margin-top: 18px; font-size: 1.125rem; line-height: 1.55; color: var(--ink-soft); }
+.l-buttons { display: grid; gap: 12px; margin-top: 32px; }
+.l-btn { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 56px; border: 1px solid var(--border-strong); border-radius: 4px; background: #fff; font-weight: 600; font-size: 1.0625rem; transition: background-color 0.15s; }
+.l-btn:hover { background: var(--paper); }
+.l-btn:disabled { opacity: 0.6; }
+.l-btn-apple { background: #000; color: #fff; border-color: #000; }
+.l-btn-apple:hover { background: #222; }
+.l-form .l-fine { font-size: 1rem; margin-top: 24px; }
+.l-fine a { text-decoration: underline; text-underline-offset: 3px; color: var(--ink); }
+.l-form .l-error { color: var(--data-dry); font-size: 1rem; font-weight: 500; }
+.l-photo { position: relative; }
+.l-photo img { object-fit: cover; object-position: 78% 50%; }
+@media (max-width: 860px) {
+  .l-page { grid-template-columns: 1fr; grid-template-rows: 38svh 1fr; }
+  .l-photo { grid-row: 1; }
+  .l-panel { padding-top: 24px; }
+  .l-form { margin-block: 0; padding-block: 28px 0; }
+}

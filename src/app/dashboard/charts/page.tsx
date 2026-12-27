@@ -1,239 +1,176 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { getClientActiveFarm } from "@/lib/supabase/activeFarm";
-import MoistureChart from "@/components/charts/MoistureChart";
+import MoistureChart, { type MoisturePoint } from "@/components/charts/MoistureChart";
 import TemperatureChart from "@/components/charts/TemperatureChart";
-import type { Reading, Farm } from "@/types";
-import { Download, RefreshCw, GitCompare } from "lucide-react";
+import type { Range } from "@/components/charts/time";
+import { sensorName } from "@/lib/dashboard/format";
+import type { Farm, SensorNode } from "@/types";
 
-type Range = "24h" | "7d" | "30d";
+interface Row { node_id: string; moisture_percent: number; created_at: string }
 
-const ranges: { key: Range; label: string; ms: number }[] = [
-  { key: "24h", label: "24 h", ms: 24 * 60 * 60 * 1000 },
-  { key: "7d",  label: "7 d",  ms: 7 * 24 * 60 * 60 * 1000 },
-  { key: "30d", label: "30 d", ms: 30 * 24 * 60 * 60 * 1000 },
+const HOUR = 3_600_000;
+// bucket: how much time each plotted point covers, which keeps long ranges readable
+const RANGES: { key: Range; label: string; ms: number; bucket: number }[] = [
+  { key: "24h", label: "Day", ms: 24 * HOUR, bucket: 15 * 60_000 },
+  { key: "7d", label: "Week", ms: 7 * 24 * HOUR, bucket: HOUR },
+  { key: "30d", label: "Month", ms: 30 * 24 * HOUR, bucket: 4 * HOUR },
 ];
+
+/** Supabase returns at most 1,000 rows per request, so longer ranges need several. */
+async function fetchReadings(farmId: string, from: number, to: number): Promise<Row[]> {
+  const supabase = createClient();
+  const rows: Row[] = [];
+  for (let page = 0; page < 20; page++) {
+    const { data, error } = await supabase
+      .from("readings").select("node_id, moisture_percent, created_at").eq("farm_id", farmId)
+      .gte("created_at", new Date(from).toISOString()).lt("created_at", new Date(to).toISOString())
+      .order("created_at", { ascending: true }).range(page * 1000, page * 1000 + 999);
+    if (error) throw error;
+    rows.push(...((data ?? []) as Row[]));
+    if (!data || data.length < 1000) break;
+  }
+  return rows;
+}
+
+/** Average readings into even time buckets for each sensor. */
+function bucketBySensor(rows: Row[], size: number, shift = 0) {
+  const sums = new Map<string, Map<number, [number, number]>>();
+  for (const r of rows) {
+    const t = Math.floor((new Date(r.created_at).getTime() + shift) / size) * size;
+    const mine = sums.get(r.node_id) ?? new Map<number, [number, number]>();
+    const [sum, n] = mine.get(t) ?? [0, 0];
+    mine.set(t, [sum + r.moisture_percent, n + 1]);
+    sums.set(r.node_id, mine);
+  }
+  return new Map([...sums].map(([id, m]) => [id, new Map([...m].map(([t, [sum, n]]) => [t, Math.round(sum / n)]))]));
+}
 
 export default function ChartsPage() {
   const [range, setRange] = useState<Range>("24h");
-  const [readings, setReadings] = useState<Reading[]>([]);
-  const [prevReadings, setPrevReadings] = useState<Reading[]>([]);
-  const [farm, setFarm] = useState<Farm | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [comparing, setComparing] = useState(false);
-  const [outdoorMap, setOutdoorMap] = useState<Map<number, number>>(new Map());
+  const [farm, setFarm] = useState<Farm | null>(null);
+  const [nodes, setNodes] = useState<SensorNode[]>([]);
+  const [loaded, setLoaded] = useState<{ range: Range; end: number; rows: Row[]; before: Row[] } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [outdoor, setOutdoor] = useState<{ t: number; temp: number }[]>([]);
 
-  // Cache farmId so polling doesn't re-fetch farm row each tick
-  const [farmId, setFarmId] = useState<string | null>(null);
+  const def = RANGES.find((r) => r.key === range)!;
 
   useEffect(() => {
-    const supabase = createClient();
+    (async () => {
+      const active = await getClientActiveFarm();
+      if (!active) { setFailed(true); return; }
+      const { data } = await createClient().from("sensor_nodes").select("*").eq("farm_id", active.farm.id).order("created_at");
+      setNodes((data ?? []) as SensorNode[]);
+      setFarm(active.farm);
+    })();
+  }, []);
 
-    const load = async (isInitial = false) => {
-      if (isInitial) setLoading(true);
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      let fid = farmId;
-      if (!fid) {
-        const result = await getClientActiveFarm();
-        if (!result) return;
-        setFarm(result.farm);
-        fid = result.farm.id;
-        setFarmId(fid);
+  const farmId = farm?.id;
+  useEffect(() => {
+    if (!farmId) return;
+    let live = true;
+    const load = async () => {
+      const end = Date.now();
+      try {
+        const [rows, before] = await Promise.all([
+          fetchReadings(farmId, end - def.ms, end),
+          comparing ? fetchReadings(farmId, end - 2 * def.ms, end - def.ms) : Promise.resolve([]),
+        ]);
+        if (live) { setLoaded({ range: def.key, end, rows, before }); setFailed(false); }
+      } catch {
+        if (live) setFailed(true);
       }
-
-      const since = new Date(Date.now() - ranges.find((r) => r.key === range)!.ms).toISOString();
-      const { data: readingsRow } = await supabase
-        .from("readings").select("*").eq("farm_id", fid)
-        .gte("created_at", since).order("created_at", { ascending: true });
-
-      setReadings((readingsRow ?? []) as Reading[]);
-      setLastUpdated(new Date());
-      if (isInitial) setLoading(false);
     };
+    load();
+    const id = setInterval(load, def.key === "24h" ? 60_000 : 10 * 60_000);
+    return () => { live = false; clearInterval(id); };
+  }, [farmId, def, comparing]);
 
-    load(true);
-    const interval = setInterval(() => load(false), 30000);
-    return () => clearInterval(interval);
-  }, [range]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Fetch previous period when compare is toggled on
   useEffect(() => {
-    if (!comparing || !farmId) return;
-    const supabase = createClient();
-    const rangeDef = ranges.find((r) => r.key === range)!;
-    const prevEnd   = new Date(Date.now() - rangeDef.ms).toISOString();
-    const prevStart = new Date(Date.now() - 2 * rangeDef.ms).toISOString();
-    supabase.from("readings").select("*").eq("farm_id", farmId)
-      .gte("created_at", prevStart).lte("created_at", prevEnd)
-      .order("created_at", { ascending: true })
-      .then(({ data }) => setPrevReadings((data ?? []) as Reading[]));
-  }, [comparing, range, farmId]);
-
-  // Fetch outdoor temperature from Open-Meteo
-  useEffect(() => {
-    if (!farm?.latitude || !farm?.longitude) return;
-    const pastDays = range === "24h" ? 1 : range === "7d" ? 7 : 30;
-    fetch(
-      `https://api.open-meteo.com/v1/forecast?latitude=${farm.latitude}&longitude=${farm.longitude}&hourly=temperature_2m&temperature_unit=fahrenheit&timezone=auto&past_days=${pastDays}&forecast_days=1`
-    )
+    if (farm?.latitude == null || farm?.longitude == null) return;
+    const days = range === "24h" ? 1 : range === "7d" ? 7 : 30;
+    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${farm.latitude}&longitude=${farm.longitude}&hourly=temperature_2m&temperature_unit=fahrenheit&timeformat=unixtime&past_days=${days}&forecast_days=1`)
       .then((r) => r.json())
-      .then((d) => {
-        const map = new Map<number, number>();
-        (d.hourly?.time ?? []).forEach((t: string, i: number) => {
-          const temp = d.hourly.temperature_2m?.[i];
-          if (temp != null) map.set(new Date(t).getTime(), temp);
-        });
-        setOutdoorMap(map);
-      })
+      .then((d) => setOutdoor(((d.hourly?.time ?? []) as number[])
+        .map((t, i) => ({ t: t * 1000, temp: d.hourly.temperature_2m?.[i] as number }))
+        .filter((p) => p.temp != null)))
       .catch(() => {});
   }, [farm?.latitude, farm?.longitude, range]);
 
-  const rangeDef = ranges.find((r) => r.key === range)!;
+  const ready = loaded?.range === range ? loaded : null;
+  const domain: [number, number] = ready ? [ready.end - def.ms, ready.end] : [0, 1];
 
-  // Build a lookup: timestamp (rounded to 15-min bucket) → prev reading
-  const prevByTime = useMemo(() => {
-    const map = new Map<number, Reading>();
-    prevReadings.forEach((r) => {
-      const bucket = Math.round(new Date(r.created_at).getTime() / (15 * 60000)) * (15 * 60000);
-      map.set(bucket, r);
-    });
-    return map;
-  }, [prevReadings]);
-
-  const data = useMemo(() => {
-    return readings.map((r) => {
-      const d = new Date(r.created_at);
-      const t = d.getTime();
-      const label =
-        range === "24h"
-          ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
-          : d.toLocaleDateString([], { month: "short", day: "numeric" });
-
-      // Outdoor temp: match nearest hour from Open-Meteo
-      const nearestHour = Math.round(t / 3600000) * 3600000;
-      const outdoorTemp =
-        outdoorMap.get(nearestHour) ??
-        outdoorMap.get(nearestHour - 3600000) ??
-        outdoorMap.get(nearestHour + 3600000) ??
-        null;
-
-      // Previous period: match by shifting timestamp back by one period
-      let prevMoisture: number | null = null;
-      let prevTemperature: number | null = null;
-      if (comparing) {
-        const prevT = t - rangeDef.ms;
-        const prevBucket = Math.round(prevT / (15 * 60000)) * (15 * 60000);
-        // Search ±1 bucket
-        for (const offset of [0, 15 * 60000, -15 * 60000, 30 * 60000, -30 * 60000]) {
-          const candidate = prevByTime.get(prevBucket + offset);
-          if (candidate) {
-            prevMoisture = candidate.moisture_percent;
-            prevTemperature = candidate.temperature_f;
-            break;
-          }
-        }
+  const charts = useMemo(() => {
+    if (!ready) return [];
+    const current = bucketBySensor(ready.rows, def.bucket);
+    const before = bucketBySensor(ready.before, def.bucket, def.ms);
+    const first = Math.floor((ready.end - def.ms) / def.bucket) * def.bucket;
+    return [...current].map(([id, mine]) => {
+      const points: MoisturePoint[] = [];
+      for (let t = first; t <= ready.end; t += def.bucket) {
+        points.push({ t, moisture: mine.get(t) ?? null, prev: before.get(id)?.get(t) ?? null });
       }
-
-      return { t, label, moisture: r.moisture_percent, temperature: r.temperature_f, outdoorTemp, prevMoisture, prevTemperature };
+      // One missed check-in isn't an outage, so carry the last value over a single empty bucket.
+      for (let i = 1; i < points.length - 1; i++) {
+        if (points[i].moisture == null && points[i + 1].moisture != null) points[i].moisture = points[i - 1].moisture;
+      }
+      const node = nodes.find((n) => n.node_id === id);
+      return { id, name: sensorName(node ?? { name: "New sensor", node_id: id }), points };
     });
-  }, [readings, range, outdoorMap, comparing, prevByTime, rangeDef.ms]);
+  }, [ready, def, nodes]);
+
+  const temps = outdoor.filter((p) => p.t >= domain[0] && p.t <= domain[1]);
 
   return (
-    <main className="px-4 sm:px-6 py-5 max-w-2xl mx-auto space-y-4">
-
-      {/* Toolbar */}
-      <div className="flex items-center gap-2 flex-wrap">
-        {/* Range selector */}
-        <div
-          className="flex gap-1 p-1 rounded-xl"
-          style={{ background: "rgba(46,107,31,0.06)", border: "1px solid rgba(46,107,31,0.12)" }}
-        >
-          {ranges.map((r) => (
-            <button
-              key={r.key}
-              onClick={() => setRange(r.key)}
-              className="px-4 py-1.5 rounded-lg text-sm font-semibold transition-all duration-150 !min-h-0"
-              style={
-                range === r.key
-                  ? { background: "var(--green)", color: "#fff", boxShadow: "0 2px 8px rgba(46,107,31,0.3)" }
-                  : { color: "var(--muted)" }
-              }
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Compare toggle */}
-        <button
-          onClick={() => setComparing((c) => !c)}
-          className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg transition-all !min-h-0"
-          style={
-            comparing
-              ? { background: "rgba(46,107,31,0.15)", border: "1px solid rgba(46,107,31,0.35)", color: "var(--green)" }
-              : { background: "rgba(46,107,31,0.05)", border: "1px solid rgba(46,107,31,0.12)", color: "var(--muted)" }
-          }
-        >
-          <GitCompare size={12} /> Compare
-        </button>
-
-        <div className="flex-1 flex items-center justify-end gap-2">
-          {lastUpdated && (
-            <span className="text-xs flex items-center gap-1" style={{ color: "var(--muted)" }}>
-              <RefreshCw size={10} />
-              {lastUpdated.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}
-            </span>
-          )}
-          <a
-            href="/api/export"
-            download
-            className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg transition-all duration-150"
-            style={{ background: "rgba(46,107,31,0.07)", border: "1px solid rgba(46,107,31,0.14)", color: "var(--green)" }}
-          >
-            <Download size={12} /> CSV
-          </a>
-        </div>
+    <main className="d-wrap d-page">
+      <div className="d-pagehead">
+        <h1>Charts</h1>
+        <p>Watch how fast each spot dries after you irrigate. That tells you how long a watering really lasts.</p>
       </div>
 
-      {/* Compare banner */}
-      {comparing && (
-        <div
-          className="text-xs px-3 py-2 rounded-xl"
-          style={{ background: "rgba(46,107,31,0.05)", border: "1px solid rgba(46,107,31,0.12)", color: "var(--muted)" }}
-        >
-          Showing dashed lines for the previous {range} for comparison.
+      <div className="d-tools">
+        <div className="d-seg" role="group" aria-label="Time range">
+          {RANGES.map((r) => (
+            <button key={r.key} aria-pressed={range === r.key} onClick={() => setRange(r.key)}>{r.label}</button>
+          ))}
         </div>
-      )}
+        <label className="d-check">
+          <input type="checkbox" checked={comparing} onChange={(e) => setComparing(e.target.checked)} />
+          Compare with the {def.label.toLowerCase()} before
+        </label>
+        <a href="/api/export" download className="btn-secondary">Download CSV</a>
+      </div>
 
-      {/* Charts */}
-      {loading ? (
-        <div className="card text-center py-14" style={{ color: "var(--muted)" }}>
-          <RefreshCw size={20} className="animate-spin mx-auto mb-3" style={{ color: "var(--green)" }} />
-          <p className="text-sm">Loading readings…</p>
-        </div>
-      ) : data.length === 0 ? (
-        <div className="card text-center py-14" style={{ color: "var(--muted)" }}>
-          <p className="font-semibold mb-1">No data for this range yet</p>
-          <p className="text-sm">Your sensor sends readings every 15 minutes.</p>
-        </div>
-      ) : (
-        <div className="space-y-4 stagger">
-          <MoistureChart data={data} threshold={farm?.alert_threshold ?? 30} comparing={comparing} />
-          <TemperatureChart data={data} comparing={comparing} hasLocation={!!(farm?.latitude && farm?.longitude)} />
-        </div>
-      )}
-
-      {!farm?.latitude && !loading && (
-        <p className="text-xs text-center" style={{ color: "var(--muted)" }}>
-          Set your farm location in{" "}
-          <a href="/dashboard/settings" style={{ color: "var(--green)" }}>Settings</a>{" "}
-          to see outdoor temperature on the chart.
+      {failed ? (
+        <p className="d-empty">Your readings didn&apos;t load. Check your connection and refresh the page.</p>
+      ) : !ready ? (
+        <div className="skeleton d-chart-load" />
+      ) : charts.length === 0 ? (
+        <p className="d-empty">
+          No readings in the last {def.label.toLowerCase()}. If your sensors should be running, check that the gateway has
+          power and Wi-Fi. <Link href="/dashboard/help">Troubleshooting steps</Link>
         </p>
+      ) : (
+        <div className="d-charts">
+          <p className="d-key">
+            <span><i className="k-now" />{range === "24h" ? "Last 24 hours" : `Last ${range === "7d" ? 7 : 30} days`}</span>
+            {comparing && <span><i className="k-prev" />The {def.label.toLowerCase()} before that</span>}
+            <span><i className="k-alert" />You get a text below {farm?.alert_threshold ?? 30}%</span>
+          </p>
+          {charts.map((c) => (
+            <MoistureChart key={c.id} name={c.name} data={c.points} threshold={farm?.alert_threshold ?? 30} range={range} domain={domain} comparing={comparing} />
+          ))}
+          {temps.length > 2 && <TemperatureChart data={temps} range={range} domain={domain} />}
+        </div>
+      )}
+
+      {farm && farm.latitude == null && (
+        <p className="d-fine">Add your farm&apos;s location in <Link href="/dashboard/settings">Settings</Link> to see outdoor temperature here too.</p>
       )}
     </main>
   );

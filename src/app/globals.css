@@ -1,35 +1,35 @@
 @import "tailwindcss";
 
 /* ════════════════════════════════════════════════════════════════════
-   SOILIFY DESIGN SYSTEM
-   Palette:    one accent (leaf #2E6B1F) · one dark (ink #1A1D17)
-               · one light (paper #F4F3EE). Flat colors only.
-   Type:       Fraunces (headings) · Inter (body). Nothing else.
-   Spacing:    8px grid — use multiples of 8 (4px only for icon gaps).
-   Depth:      1px borders first; one subtle shadow tier when necessary.
-   Motion:     opacity/transform fades only. No glow, no floating.
+   SOILIFY SHARED STYLES
+   Used by the app. The public site adds site.css, the dashboard adds
+   dashboard/dashboard.css.
+   Type:    Schibsted Grotesk.
+   Color:   field green and white, straw for the main action.
+            Clay, leaf and blue mean dry, good and wet, nothing else.
+   Shape:   4 to 6px corners, 1px rules, no shadows.
    ════════════════════════════════════════════════════════════════════ */
 
 :root {
-  /* Core palette */
-  --ink:    #1A1D17;
-  --paper:  #F4F3EE;
-  --accent: #2E6B1F;
+  --ink:    #16211a;
+  --paper:  #f4f6f3;
+  --accent: #2e6b1f;
+  --deep:   #15291b;
+  --straw:  #f2c45a;
 
-  /* Derived (tints/shades of the three, still flat) */
-  --surface:       #FFFFFF;
-  --accent-strong: #235417;            /* hover shade of accent */
-  --accent-wash:   #E9EFE4;            /* 8% accent on paper — flat, pre-mixed */
-  --ink-soft:      #5C6156;            /* muted text — flat mix of ink on paper */
-  --border:        #DCDAD1;
-  --border-strong: #C4C2B8;
+  --surface:       #ffffff;
+  --accent-strong: #225216;
+  --accent-wash:   #eaf0e7;
+  --ink-soft:      #4c584f;
+  --border:        #d5dad3;
+  --border-strong: #aeb8af;
 
-  /* Semantic data colors (charts/gauge/alerts only — never decoration) */
-  --data-dry:  #A8442A;
-  --data-wet:  #3E5F8A;
-  --data-warn: #8A6D1C;
+  /* Data colors: readings and alerts only */
+  --data-dry:  #a8442a;
+  --data-wet:  #2f5a94;
+  --data-warn: #80620f;
 
-  /* Legacy aliases — older components reference these names */
+  /* Older names still used by some components */
   --background:   var(--paper);
   --foreground:   var(--ink);
   --card:         var(--surface);
@@ -41,7 +41,7 @@
   --yellow:       var(--data-warn);
   --red:          var(--data-dry);
   --earth:        var(--ink-soft);
-  --dark-bg:      var(--ink);
+  --dark-bg:      var(--deep);
 }
 
 @theme inline {
@@ -53,27 +53,30 @@
   --color-green: var(--accent);
   --color-yellow: var(--data-warn);
   --color-red: var(--data-dry);
-  --font-sans: var(--font-inter);
+  --font-sans: var(--font-schibsted);
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 6px;
 }
 
 /* ── Base ── */
 html, body {
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-schibsted), system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 h1, h2, h3, h4, h5, h6, .font-display {
-  font-family: var(--font-fraunces), Georgia, serif;
+  font-family: inherit;
   font-weight: 600;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
 }
 
 * { border-color: var(--border); }
 
-::selection { background: var(--accent); color: #fff; }
+::selection { background: var(--straw); color: var(--ink); }
 
 /* ── Motion (fades only) ── */
 @keyframes fadeUp {
@@ -101,9 +104,8 @@ h1, h2, h3, h4, h5, h6, .font-display {
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 6px;
   padding: 24px;
-  box-shadow: 0 1px 2px rgba(26,29,23,0.05);
   transition: border-color 0.2s;
 }
 @media (hover: hover) {
@@ -124,12 +126,10 @@ h1, h2, h3, h4, h5, h6, .font-display {
   color: var(--accent);
   flex-shrink: 0;
 }
-.card-title { font-family: var(--font-inter); font-weight: 700; font-size: 0.875rem; letter-spacing: -0.01em; }
+.card-title { font-weight: 700; font-size: 0.875rem; letter-spacing: -0.01em; }
 .card-sub   { font-size: 0.75rem; color: var(--ink-soft); }
 .section-label {
-  font-family: var(--font-inter);
-  font-size: 0.6875rem; font-weight: 700;
-  text-transform: uppercase; letter-spacing: 0.1em;
+  font-size: 0.9375rem; font-weight: 600;
   color: var(--ink-soft);
 }
 
@@ -150,29 +150,30 @@ h1, h2, h3, h4, h5, h6, .font-display {
 button, [role="button"] { min-height: 44px; }
 
 .btn-primary {
-  background: var(--accent);
-  color: #fff;
+  background: var(--straw);
+  color: var(--ink);
   font-weight: 600;
-  border-radius: 8px;
-  padding: 12px 24px;
+  border-radius: 4px;
+  min-height: 48px;
+  padding: 0 22px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   transition: background-color 0.15s;
 }
-.btn-primary:hover:not(:disabled)  { background: var(--accent-strong); }
-.btn-primary:active:not(:disabled) { background: var(--ink); }
-.btn-primary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-primary:hover:not(:disabled)  { background: #e4b13d; }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #2f6fc4; outline-offset: 2px; }
 
 .btn-secondary {
   background: var(--surface);
   border: 1px solid var(--border-strong);
   color: var(--ink);
   font-weight: 500;
-  border-radius: 8px;
-  padding: 12px 24px;
+  border-radius: 4px;
+  min-height: 48px;
+  padding: 0 20px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -181,7 +182,6 @@ button, [role="button"] { min-height: 44px; }
 }
 .btn-secondary:hover:not(:disabled)  { border-color: var(--accent); color: var(--accent); }
 .btn-secondary:active:not(:disabled) { background: var(--accent-wash); }
-.btn-secondary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .btn-danger {
@@ -189,8 +189,9 @@ button, [role="button"] { min-height: 44px; }
   border: 1px solid var(--data-dry);
   color: var(--data-dry);
   font-weight: 500;
-  border-radius: 8px;
-  padding: 12px 24px;
+  border-radius: 4px;
+  min-height: 48px;
+  padding: 0 20px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -199,49 +200,14 @@ button, [role="button"] { min-height: 44px; }
 }
 .btn-danger:hover  { background: #F6ECE8; }
 .btn-danger:active { background: #EFDFD9; }
-.btn-danger:focus-visible { outline: 2px solid var(--data-dry); outline-offset: 2px; }
-
-/* Buttons used on ink backgrounds (public site) */
-.btn-hero-primary {
-  background: #fff;
-  color: var(--ink);
-  font-weight: 700;
-  border-radius: 8px;
-  padding: 16px 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: background-color 0.15s;
-}
-.btn-hero-primary:hover  { background: var(--paper); }
-.btn-hero-primary:active { background: var(--border); }
-.btn-hero-primary:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-
-.btn-hero-secondary {
-  background: transparent;
-  border: 1px solid rgba(255,255,255,0.4);
-  color: #fff;
-  font-weight: 500;
-  border-radius: 8px;
-  padding: 16px 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: border-color 0.15s, background-color 0.15s;
-}
-.btn-hero-secondary:hover  { border-color: #fff; }
-.btn-hero-secondary:active { background: rgba(255,255,255,0.1); }
-.btn-hero-secondary:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 /* ── Inputs: full state set ── */
 input, select, textarea {
   min-height: 44px;
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  padding: 8px 16px;
+  border-radius: 4px;
+  padding: 8px 14px;
   color: var(--ink);
   width: 100%;
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -261,37 +227,6 @@ input::placeholder { color: var(--ink-soft); }
   border-radius: 50%;
   background: var(--accent);
 }
-
-/* Legacy alias — gradients removed by design */
-.text-gradient { color: var(--accent); }
-
-/* ── Surfaces on ink backgrounds (public site panels) ── */
-.glass { background: var(--surface); }
-.public-nav {
-  background: var(--paper);
-  border-bottom: 1px solid var(--border);
-}
-.glass-card, .glass-card-dark {
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(255,255,255,0.14);
-  border-radius: 16px;
-}
-.dark-section { background: var(--ink); }
-
-/* Dark-context inputs (pre-order form on ink) */
-.preorder-input {
-  width: 100%;
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(255,255,255,0.2);
-  border-radius: 8px;
-  padding: 8px 16px;
-  color: #fff;
-  transition: border-color 0.15s;
-  min-height: 44px;
-}
-.preorder-input::placeholder { color: rgba(255,255,255,0.35); }
-.preorder-input:focus { outline: none; border-color: #fff; }
-.preorder-input option { background: var(--ink); color: #fff; }
 
 /* ── Range input ── */
 input[type="range"] { accent-color: var(--accent); }
@@ -316,36 +251,11 @@ input[type="range"] { accent-color: var(--accent); }
 .tour-card     { animation: popIn 0.3s ease both; }
 .tour-ring     { display: none; }
 
-/* ── FAQ accordion ── */
-details.faq {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  overflow: hidden;
-  transition: border-color 0.2s;
-}
-details.faq[open] { border-color: var(--accent); }
-details.faq summary {
-  cursor: pointer;
-  list-style: none;
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 16px;
-  font-size: 0.875rem; font-weight: 600;
-  min-height: 44px;
-}
-details.faq summary::-webkit-details-marker { display: none; }
-details.faq summary::after {
-  content: "+";
-  font-size: 1.1rem; font-weight: 500; color: var(--ink-soft);
-  transition: transform 0.2s ease;
-  flex-shrink: 0;
-}
-details.faq[open] summary::after { transform: rotate(45deg); color: var(--accent); }
-details.faq .faq-body {
-  padding: 0 16px 16px;
-  font-size: 0.8125rem; line-height: 1.6; color: var(--ink-soft);
-  animation: fadeUp 0.25s ease both;
-}
+/* ── Questions ── */
+details.faq { border-top: 1px solid var(--border); }
+details.faq:last-child { border-bottom: 1px solid var(--border); }
+details.faq summary { cursor: pointer; padding: 16px 0; font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; }
+details.faq .faq-body { padding: 0 0 20px; color: var(--ink-soft); max-width: 38em; }
 
 /* ── Scrollbar ── */
 ::-webkit-scrollbar { width: 6px; height: 6px; }

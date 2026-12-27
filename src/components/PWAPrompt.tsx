@@ -60,19 +60,19 @@ export default function PWAPrompt() {
   return (
     <>
       {offline && (
-        <div className="card border-yellow/30 bg-yellow/10 flex items-center gap-2 text-sm">
+        <div className="d-wrap d-note flex items-center gap-2 text-sm">
           <WifiOff size={16} className="text-yellow" />
-          <span>Offline — showing last known data.</span>
+          <span>You&apos;re offline, so this is the last data we have.</span>
         </div>
       )}
       {installEvent && !dismissed && (
-        <div className="card flex items-center justify-between gap-3">
+        <div className="d-wrap d-note flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Download className="text-green" size={20} />
             <div>
               <div className="font-medium text-sm">Add Soilify Labs to home screen</div>
               <div className="text-xs text-muted">
-                Quick access, offline-ready.
+                Opens like an app, one tap away.
               </div>
             </div>
           </div>

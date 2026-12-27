@@ -1,70 +1,52 @@
 "use client";
 
-import {
-  LineChart, Line, XAxis, YAxis, Tooltip,
-  ResponsiveContainer, ReferenceLine, CartesianGrid,
-} from "recharts";
+import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { axisTime, fullTime, timeTicks, type Range } from "./time";
 
-interface Point {
+export interface MoisturePoint {
   t: number;
-  label: string;
-  moisture: number;
-  prevMoisture?: number | null;
+  /** null leaves a gap where the sensor was offline */
+  moisture: number | null;
+  prev?: number | null;
 }
 
-export default function MoistureChart({
-  data,
-  threshold,
-  comparing = false,
-}: {
-  data: Point[];
+/** One sensor per chart, all on the same 0 to 100 scale, so they compare by eye. */
+export default function MoistureChart({ name, data, threshold, range, domain, comparing }: {
+  name: string;
+  data: MoisturePoint[];
   threshold: number;
-  comparing?: boolean;
+  range: Range;
+  domain: [number, number];
+  comparing: boolean;
 }) {
-  const hasPrev = comparing && data.some((d) => d.prevMoisture != null);
+  const values = data.map((d) => d.moisture).filter((m): m is number => m != null);
+  const latest = values[values.length - 1];
 
   return (
-    <div className="card">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="section-label">Soil moisture</h3>
-        {hasPrev && (
-          <div className="flex items-center gap-3 text-xs" style={{ color: "var(--ink-soft)" }}>
-            <span className="flex items-center gap-1">
-              <span className="inline-block w-4 h-0.5" style={{ background: "#2E6B1F" }} /> Now
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="inline-block w-4 h-0.5 border-t-2 border-dashed" style={{ borderColor: "#2E6B1F", opacity: 0.4 }} /> Prev
-            </span>
-          </div>
-        )}
+    <section className="d-chart">
+      <div className="d-head">
+        <h2 className="d-h2">{name}</h2>
+        <p className="d-chart-now">Latest <strong>{latest}%</strong>, range {Math.min(...values)}% to {Math.max(...values)}%</p>
       </div>
-      <div className="h-64 -mx-2">
+      <div className="d-chart-box">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 5, right: 12, left: -10, bottom: 0 }}>
-            <CartesianGrid stroke="#DCDAD1" strokeDasharray="3 3" />
-            <XAxis dataKey="label" stroke="#5C6156" fontSize={11} tickLine={false} />
-            <YAxis stroke="#5C6156" fontSize={11} domain={[0, 100]} tickLine={false} unit="%" />
+          <ComposedChart data={data} margin={{ top: 8, right: 8, left: -14, bottom: 0 }}>
+            <CartesianGrid stroke="#e4e8e2" vertical={false} />
+            <XAxis dataKey="t" type="number" scale="time" domain={domain} ticks={timeTicks(domain, range)} tickFormatter={(t) => axisTime(t, range)} stroke="#aab5ab" tick={{ fill: "#4c584f", fontSize: 13 }} tickLine={false} minTickGap={24} />
+            <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v) => `${v}%`} axisLine={false} tick={{ fill: "#4c584f", fontSize: 13 }} tickLine={false} />
             <Tooltip
-              contentStyle={{ background: "#ffffff", border: "1px solid #DCDAD1", borderRadius: 8, fontSize: 12, color: "#1A1D17" }}
-              labelStyle={{ color: "#1A1D17" }}
-              formatter={(val, name) => [
-                val != null ? `${val}%` : "—",
-                name === "moisture" ? "Moisture" : "Prev period",
-              ]}
+              cursor={{ stroke: "#4c584f", strokeWidth: 1 }}
+              contentStyle={{ background: "#fff", border: "1px solid #c6cec5", borderRadius: 4, fontSize: 14, color: "#16211a" }}
+              itemStyle={{ color: "#16211a" }}
+              labelFormatter={(t) => fullTime(Number(t))}
+              formatter={(v, key) => [v == null ? "No reading" : `${v}%`, key === "moisture" ? "Moisture" : "Period before"]}
             />
-            <ReferenceLine
-              y={threshold}
-              stroke="#A8442A"
-              strokeDasharray="4 4"
-              label={{ value: `Threshold ${threshold}%`, fill: "#A8442A", fontSize: 10, position: "insideTopRight" }}
-            />
-            <Line type="monotone" dataKey="moisture" stroke="#2E6B1F" strokeWidth={2.5} dot={false} activeDot={{ r: 4, fill: "#2E6B1F" }} name="moisture" />
-            {hasPrev && (
-              <Line type="monotone" dataKey="prevMoisture" stroke="#2E6B1F" strokeWidth={1.5} dot={false} strokeDasharray="3 3" strokeOpacity={0.4} activeDot={{ r: 3 }} name="prevMoisture" connectNulls />
-            )}
-          </LineChart>
+            <ReferenceLine y={threshold} stroke="#a8442a" strokeDasharray="4 4" />
+            <Area type="linear" dataKey="moisture" stroke="#2e6b1f" strokeWidth={2} fill="#2e6b1f" fillOpacity={0.09} dot={false} activeDot={{ r: 5, stroke: "#fff", strokeWidth: 2 }} isAnimationActive={false} />
+            {comparing && <Line type="linear" dataKey="prev" stroke="#6d786f" strokeWidth={1.5} strokeDasharray="2 4" dot={false} isAnimationActive={false} />}
+          </ComposedChart>
         </ResponsiveContainer>
       </div>
-    </div>
+    </section>
   );
 }

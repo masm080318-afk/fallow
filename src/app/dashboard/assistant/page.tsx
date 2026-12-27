@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Send, ImagePlus, X, Sprout, Loader2 } from "lucide-react";
 
 interface Message {
   role: "user" | "assistant";
@@ -20,7 +19,7 @@ export default function AssistantPage() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Hi — I'm Soilify AI.\n\nI can help with irrigation timing, plant health, soil questions, and more.\n\nYou can also send me a photo of your plants or soil and I'll analyze what I see.",
+      content: "Hi, I'm Soilify AI.\n\nI can help with irrigation timing, plant health, soil questions, and more.\n\nYou can also send me a photo of your plants or soil and I'll analyze what I see.",
     },
   ]);
   const [input, setInput] = useState("");
@@ -31,7 +30,7 @@ export default function AssistantPage() {
   const textRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (messages.length > 1) bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
   const handleImage = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -89,169 +88,61 @@ export default function AssistantPage() {
   };
 
   return (
-    <main
-      className="flex flex-col max-w-2xl mx-auto"
-      style={{ height: "calc(100dvh - 118px)" }}
-    >
-      {/* Header */}
-      <div className="px-4 py-4 flex items-center gap-3" style={{ borderBottom: "1px solid var(--border)" }}>
-        <div className="icon-chip" style={{ width: 40, height: 40 }}>
-          <Sprout size={18} />
-        </div>
-        <div>
-          <div className="card-title">Soilify AI</div>
-          <div className="text-xs" style={{ color: "var(--ink-soft)" }}>Plant health · Soil advice · Irrigation</div>
-        </div>
-        <div className="ml-auto flex items-center gap-2 text-xs font-medium" style={{ color: "var(--accent)" }}>
-          <span className="dot-online" style={{ width: 6, height: 6 }} />
-          Online
-        </div>
-      </div>
+    <main className="d-wrap d-chat">
+      <div className="d-chat-log">
+        {messages.length === 1 && (
+          <div className="d-chat-intro">
+            <h1>Ask about your farm</h1>
+            <p>
+              Ask about watering, soil or a plant that looks off. You can add a photo too. Answers come from AI, so
+              double-check anything that would cost you a crop.
+            </p>
+            <ul>
+              {SUGGESTIONS.map((s) => <li key={s}><button onClick={() => send(s)} disabled={loading}>{s}</button></li>)}
+            </ul>
+          </div>
+        )}
 
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
-        {messages.map((m, i) => (
-          <div
-            key={i}
-            className={`flex gap-2.5 animate-fade-up ${m.role === "user" ? "justify-end" : "justify-start"}`}
-            style={{ animationDelay: `${i * 0.03}s` }}
-          >
-            {m.role === "assistant" && (
-              <div className="icon-chip mt-1" style={{ width: 28, height: 28 }}>
-                <Sprout size={13} />
-              </div>
-            )}
-            <div
-              className="max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed"
-              style={
-                m.role === "user"
-                  ? {
-                      background: "var(--accent)",
-                      color: "#fff",
-                      borderBottomRightRadius: 4,
-                      fontWeight: 500,
-                    }
-                  : {
-                      background: "var(--surface)",
-                      border: "1px solid var(--border)",
-                      borderBottomLeftRadius: 4,
-                    }
-              }
-            >
-              {m.image && (
-                <img
-                  src={m.image}
-                  alt="Uploaded"
-                  className="rounded-xl mb-2 max-h-52 w-auto"
-                  style={{ border: "1px solid rgba(255,255,255,0.3)" }}
-                />
-              )}
-              <p className="whitespace-pre-wrap">{m.content}</p>
-            </div>
+        {messages.slice(1).map((m, i) => (
+          <div key={i} className={`d-msgrow is-${m.role}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- local preview of the user's own photo */}
+            {m.image && <img src={m.image} alt="Photo you sent" />}
+            <p>{m.content}</p>
           </div>
         ))}
-
-        {/* Typing indicator */}
-        {loading && (
-          <div className="flex gap-2.5 justify-start animate-fade-in">
-            <div className="icon-chip" style={{ width: 28, height: 28 }}>
-              <Sprout size={13} />
-            </div>
-            <div
-              className="px-4 py-3 rounded-2xl"
-              style={{ background: "var(--surface)", border: "1px solid var(--border)", borderBottomLeftRadius: 4 }}
-            >
-              <Loader2 size={15} className="animate-spin" style={{ color: "var(--accent)" }} />
-            </div>
-          </div>
-        )}
-
-        {/* Suggestion chips */}
-        {messages.length === 1 && !loading && (
-          <div className="flex flex-wrap gap-2 pt-2 animate-fade-up" style={{ animationDelay: "0.3s" }}>
-            {SUGGESTIONS.map((s) => (
-              <button
-                key={s}
-                onClick={() => send(s)}
-                className="text-xs px-3 py-2 rounded-full transition-colors !min-h-0 font-medium"
-                style={{ border: "1px solid var(--border-strong)", color: "var(--accent)", background: "var(--surface)" }}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        )}
-
+        {loading && <p className="d-fine" role="status">Working on an answer…</p>}
         <div ref={bottomRef} />
       </div>
 
-      {/* Image preview */}
-      {image && (
-        <div className="px-4 pb-2">
-          <div className="relative inline-block">
-            <img
-              src={image.preview}
-              alt="Preview"
-              className="h-16 rounded-xl"
-              style={{ border: "1px solid var(--border-strong)" }}
-            />
-            <button
-              onClick={() => setImage(null)}
-              className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center !min-h-0 !p-0"
-              style={{ background: "var(--data-dry)", border: "1.5px solid var(--paper)" }}
-            >
-              <X size={10} className="text-white" />
-            </button>
+      <form className="d-ask" onSubmit={(e) => { e.preventDefault(); send(); }}>
+        {image && (
+          <div className="d-attached">
+            {/* eslint-disable-next-line @next/next/no-img-element -- local preview */}
+            <img src={image.preview} alt="Photo to send" />
+            <button type="button" className="d-textbtn" onClick={() => setImage(null)}>Remove photo</button>
           </div>
-        </div>
-      )}
-
-      {/* Input */}
-      <div className="px-4 pb-4 pt-2">
-        <div
-          className="flex items-end gap-2 rounded-2xl px-3 py-2.5"
-          style={{ background: "var(--surface)", border: "1px solid var(--border-strong)" }}
-        >
-          <button
-            onClick={() => fileRef.current?.click()}
-            className="transition-colors !min-h-0 !p-1.5 !bg-transparent !border-0 shrink-0"
-            style={{ color: "var(--ink-soft)" }}
-            title="Upload photo for analysis"
-          >
-            <ImagePlus size={19} />
-          </button>
-          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleImage} />
-
+        )}
+        <div className="d-ask-row">
           <textarea
             ref={textRef}
             value={input}
             onChange={(e) => {
               setInput(e.target.value);
               e.target.style.height = "auto";
-              e.target.style.height = Math.min(e.target.scrollHeight, 120) + "px";
+              e.target.style.height = Math.min(e.target.scrollHeight, 140) + "px";
             }}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
             }}
-            placeholder="Ask anything about your farm…"
+            placeholder="Type your question"
+            aria-label="Your question"
             rows={1}
-            className="flex-1 resize-none text-sm focus:outline-none !min-h-0 !p-0 !bg-transparent !border-0"
-            style={{ maxHeight: 120, lineHeight: "1.5" }}
           />
-
-          <button
-            onClick={() => send()}
-            disabled={loading || (!input.trim() && !image)}
-            className="shrink-0 !min-h-0 !p-2 !border-0 rounded-xl transition-opacity disabled:opacity-30"
-            style={{ background: "var(--accent)" }}
-          >
-            <Send size={15} className="text-white" />
-          </button>
+          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleImage} />
+          <button type="button" className="btn-secondary" onClick={() => fileRef.current?.click()}>Add photo</button>
+          <button type="submit" className="btn-primary" disabled={loading || (!input.trim() && !image)}>Send</button>
         </div>
-        <p className="text-xs mt-2" style={{ color: "var(--ink-soft)", fontSize: 10 }}>
-          Tap the image icon to send a plant photo for health analysis
-        </p>
-      </div>
+      </form>
     </main>
   );
 }
